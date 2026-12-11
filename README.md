@@ -45,6 +45,7 @@ One job = one new chat. Type the command, and Claude reads its brief from `tasks
 |---|---|---|
 | `/list` | draft uploaded items, post approved ones | `tasks/process-queue.md` + `tasks/platforms/*.md` |
 | `/sold` | check Gmail for sales, record them | `tasks/sale-check.md` |
+| `/takedown` | take items you marked sold on the site down on the other apps (no Gmail) | `tasks/takedown.md` + `tasks/platforms/takedown.md` |
 | `/sync` | refresh stats and buyer messages (read-only) | `tasks/sync-stats.md` |
 
 The commands live in `~/.claude/commands/`. Posting recipes per app are in `tasks/platforms/`. Update them when a form changes.
