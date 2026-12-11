@@ -14,3 +14,4 @@
 **Traps:**
 - Edit URLs need the listing id from Your listings › Edit, not the promote target_id.
 - Never touch the user's own older listings (tent, boots, K2 bindings, Champion, Oakley, Nike Golf jacket, Chaps jacket, mattress, etc.).
+- **Take down after a sale:** in Your listings, click **Mark as out of stock** on the item, choose "Yes, sold elsewhere", then Next. It can be undone with "Mark as in stock", so use it instead of deleting.

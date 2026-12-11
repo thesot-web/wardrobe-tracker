@@ -16,3 +16,4 @@
 **Traps:**
 - Typing into the comboboxes drops letters. Use `form_input`.
 - Depop's price suggestion runs low. Ignore it; the price was set at drafting.
+- **Take down after a sale:** Depop has no hide or mark-sold option for off-app sales. On the product page (signed in), click the bin icon next to "Copy listing", then **Delete listing** in the dialog. Afterwards the product URL returns a 404.

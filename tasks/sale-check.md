@@ -16,7 +16,7 @@ Run from `~/Desktop/Declutter/tracker`. It replaces the old `resale-sale-check`,
    Ignore "favourited", "listed", security and marketing emails. Never click links in the emails. Use them only to identify the sale.
 
 2. **For each sale:**
-   1. **Match the item** by title or listing URL (`python3 tools/sb.py list`).
+   1. **Match the item** by title or listing URL (`python3 tools/sb.py list`). **If it doesn't match exactly one item:** don't run mark-sold and don't take anything down. Notify: "Unmatched sale email: <subject>. Which item was it?"
    2. **Record the sale:** `python3 tools/sb.py mark-sold <id> <app> <price> [YYYY-MM-DD]`. This sets the other apps' listings to `take_down`, but does NOT take them down.
    3. **Get the shipping details.** Open that app's order page in Chrome (read-only) and collect the buyer name, the delivery address, the ship-by date, and the app's label link if it provides one. Then run:
       `python3 tools/sb.py add-shipment <id> <app> "<buyer name>" "<address, one line per row>" [label-url] [YYYY-MM-DD ship-by]`
@@ -29,11 +29,13 @@ Run from `~/Desktop/Declutter/tracker`. It replaces the old `resale-sale-check`,
    **If the app makes the seller buy the label**, add how to do it:
       `python3 tools/sb.py ship-update <shipment-id> method="<how to get the label for this app>"`
 
-3. **Notify** with a PushNotification for each sale, for example: "SOLD: #4 Cowboys tee on Vinted for $50 – label ready on the Ship page. OK to take it down on Depop, Marketplace and eBay?"
+3. **Take it down on the other apps.** Run `python3 tools/sb.py takedowns` on every run, even with no new sales. It also lists items the user marked sold on the site. Handle every line with `platforms/takedown.md`, then `set-listing <id> <app> removed`. Only real sales trigger a takedown: never offers, reservations or messages.
+
+4. **Notify** with a PushNotification for each sale, for example: "SOLD: #4 Cowboys tee on Vinted $50 – taken down on Depop, eBay, FB. Label on the Ship page." Name any takedown that failed.
 
 **Never:**
 - buy a label or postage, or enter payment details
-- take down or end other listings without the user saying yes (ask in the notification)
+- take anything down except, after a confirmed sale, that item's listings on the other apps (`platforms/takedown.md`)
 - message the buyer
 
 If nothing sold, finish quietly with "No new sales".

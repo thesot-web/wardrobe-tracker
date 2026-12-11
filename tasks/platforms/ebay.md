@@ -19,3 +19,4 @@
 
 **Traps:**
 - Sell-similar resets delivery to "Shipping and local pickup" (250 g satchel). Re-select shipping only.
+- **Take down after a sale:** `/sl/end?itemId=` and Seller Hub (`/sh/lst/active`) don't work (they redirect). Go to https://www.ebay.com.au/mys/active, open the item's "More options" (⌄ next to Sell similar), choose **End listing**, then confirm. The item page then shows "ENDED".

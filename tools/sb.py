@@ -7,6 +7,7 @@ Commands:
   sb.py check                                  connection + table counts
   sb.py list                                   one line per item
   sb.py get <item-id>                          full item JSON with listings
+  sb.py takedowns                              listings to take down (status take_down) after a sale
   sb.py upsert-item <file.json | ->            create/update an item (see ITEM FORMAT)
   sb.py set-listing <item-id> <platform> <status> [url] [price]
   sb.py mark-sold <item-id> <platform> <price> [YYYY-MM-DD]
@@ -186,6 +187,13 @@ def main(a):
             st = " ".join("%s:%s" % (l["platform"], l["status"]) for l in r["listings"])
             print("#%s %-34s $%s %s%s" % (r["n"], r["id"], r["price"], st,
                                           "  SOLD on " + r["sold_on"] if r["sold_on"] else ""))
+    elif c == "takedowns":
+        # Listings flagged take_down (other apps after a sale): the work for the sale-check run.
+        rows = rest("GET", "listings", "?select=item_id,platform,url,items(n,title,sold_on)&status=eq.take_down&order=item_id")
+        if not rows: print("none")
+        for r in rows:
+            it = r.get("items") or {}
+            print("#%s %s %s %s  (sold on %s)" % (it.get("n"), r["item_id"], r["platform"], r.get("url") or "(no url)", it.get("sold_on") or "?"))
     elif c == "get":
         print(json.dumps(rest("GET", "items", "?select=*,listings(*),messages(*),shipments(*)&id=eq." + q(a[1])),
                          indent=1, ensure_ascii=False))
