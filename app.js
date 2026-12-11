@@ -6,7 +6,10 @@ const STATUS = [["not_listed","Not listed"],["draft","Draft (not live)"],["live"
 const SLABEL = Object.fromEntries(STATUS);
 const FIELDS = ["brand","cat","size","cond","colour","material","meas","title","description","tags","price","floor","price_note","notes"];
 const STAGES = [["all","All"],["review","Drafts to review"],["claude","With Claude"],["action","Needs action"],["live","Live"],["sold","Sold"],["other","Not listed"]];
-const STAGE_TEXT = {uploaded: "Waiting for Claude to draft", draft: "Draft ready – tap to review", approved: "Approved – Claude will post it", posting: "Claude is posting this…"};
+const STAGE_TEXT = {uploaded: "Claude's turn: writing the draft", draft: "Your turn: review the draft", approved: "Claude's turn: waiting to post", posting: "Claude's turn: posting now"};
+// Draft → live pipeline, with who owns each step.
+const STEPS = [["Uploaded", "you"], ["Draft written", "Claude"], ["Review & approve", "you"], ["Posting to 4 apps", "Claude"], ["Live", ""]];
+const STEP_OF = {uploaded: 1, draft: 2, approved: 3, posting: 3, listed: 4};
 
 let items = [], filter = "all", cur = null, photos = [], cover = 0;
 
@@ -46,11 +49,29 @@ function renderStats() {
   $("#stats").innerHTML = cells.map(([b, s, h]) => `<div class="stat${h ? " hot" : ""}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
 }
 function renderBanner() {
-  const d = items.filter(i => i.stage === "draft").length, w = items.filter(i => group(i) === "claude").length;
+  const d = items.filter(i => i.stage === "draft").length, w = items.filter(i => group(i) === "claude");
   const bits = [];
-  if (d) bits.push(`<div class="banner hot"><b>${d} draft${d > 1 ? "s" : ""} ready for you to review.</b> Check the price and words, then tap Approve &amp; post.<button class="chip" data-f="review">Show drafts</button></div>`);
-  if (w) bits.push(`<div class="banner"><b>${w} item${w > 1 ? "s" : ""} with Claude</b> – waiting to be drafted or posted.<button class="chip" data-f="claude">Show</button></div>`);
+  if (d) bits.push(`<div class="banner hot"><span class="who you">Your turn</span><span><b>${d} draft${d > 1 ? "s" : ""} to review.</b> Check the price and words, then tap Approve &amp; post.</span><button class="chip" data-f="review">Show drafts</button></div>`);
+  if (w.length) {
+    const ap = w.filter(i => i.stage === "approved" || i.stage === "posting").length, up = w.length - ap;
+    const oldest = w.reduce((m, i) => Math.min(m, new Date(i.updated_at || i.created_at)), Date.now());
+    const what = [ap && `${ap} approved to post`, up && `${up} to draft`].filter(Boolean).join(" · ");
+    bits.push(`<div class="banner"><span class="who claude">Claude's turn</span><span><b>${esc(what)}</b> – waiting ${esc(ago(oldest).replace(" ago", ""))}. Claude does these ${esc(T.claudeNext())}.</span><button class="chip" data-f="claude">Show</button></div>`);
+  }
   $("#banner").innerHTML = bits.join("");
+}
+function progress(it) {
+  const cur = STEP_OF[it.stage] ?? 4;
+  const strip = STEPS.map(([l, who], i) => `<span class="pstep${i < cur ? " done" : i === cur ? " now" : ""}">${esc(l)}${who ? `<small>${who === "you" ? "you" : "Claude"}</small>` : ""}</span>`).join("");
+  let say = "";
+  if (it.stage === "uploaded") say = `<b>Claude's turn.</b> Claude writes the title, description and price ${T.claudeNext()}. You'll get a notification when it's ready.`;
+  else if (it.stage === "draft") say = `<b>Your turn.</b> Check the price and words below (edit anything), then tap <b>Approve &amp; post</b>.`;
+  else if (it.stage === "approved") say = `<b>Claude's turn.</b> Approved ${esc(ago(it.updated_at))}. Claude posts it to all 4 apps ${T.claudeNext()}.`;
+  else if (it.stage === "posting") {
+    const live = P.filter(([k]) => st(it, k) === "live").map(x => x[1]), left = P.filter(([k]) => st(it, k) !== "live").map(x => x[1]);
+    say = `<b>Claude is posting now.</b> ${live.length ? "Live on " + esc(live.join(", ")) + "." : ""} ${left.length ? "Still to do: " + esc(left.join(", ")) + "." : ""}`;
+  } else return "";
+  return `<div class="progress"><div class="psteps">${strip}</div><p>${say}</p></div>`;
 }
 function renderBar() {
   const c = k => items.filter(i => inGroup(i, k)).length;
@@ -86,7 +107,7 @@ async function load() {
   const {data, error} = await T.sb.from("items").select("*, listings(*), messages(*)").neq("stage", "discarded").order("n");
   if (error) { $("#note").textContent = "Couldn't load items: " + error.message; return; }
   items = data || [];
-  await T.sign(items.flatMap(i => i.photos || []));
+  await Promise.all([T.sign(items.flatMap(i => i.photos || [])), T.runsReady]);
   $("#note").textContent = "";
   renderAll();
 }
@@ -130,10 +151,10 @@ function openItem(it) {
   cur = it; photos = [...(it.photos || [])]; cover = it.cover || 0;
   $("#ptitle").textContent = (it.n ? "Item #" + it.n : "Item") + (it.stage === "draft" ? " – draft" : "");
   const notes = [];
-  if (pre(it)) notes.push(STAGE_TEXT[it.stage] + (it.auto_post ? " (you chose: post without asking)" : "") + ".");
+  if (pre(it) && it.auto_post) notes.push("You chose: post without asking.");
   if (it.claude_note) notes.push("<b>Claude:</b> " + esc(it.claude_note));
   if (it.user_note) notes.push("<b>Your note:</b> " + esc(it.user_note));
-  $("#notice").innerHTML = notes.length ? `<div class="banner${it.stage === "draft" ? " hot" : ""}">${notes.join("<br>")}</div>` : "";
+  $("#notice").innerHTML = progress(it) + (notes.length ? `<div class="banner${it.stage === "draft" ? " hot" : ""}"><span>${notes.join("<br>")}</span></div>` : "");
   const f = $("#f"); FIELDS.forEach(k => { f.elements[k].value = it[k] ?? ""; });
   $("#appsWrap").hidden = pre(it);
   renderApps(it); renderMsgs(it); renderActs(it);
@@ -194,13 +215,23 @@ function wire() {
   $("#reel").addEventListener("drop", e => { e.preventDefault(); addFiles([...e.dataTransfer.files]); });
   $("#file").addEventListener("change", e => { addFiles([...e.target.files]); e.target.value = ""; });
   $("#msgs").addEventListener("click", e => { const a = e.target.closest("[data-msg]"); if (a) T.sb.from("messages").update({unread: false}).eq("id", +a.dataset.msg).then(() => { load(); T.badges(); }); });
+  // Marketplace sales default to pickup; everything else to post.
+  const howSync = () => { const pick = document.querySelector('input[name="how"]:checked')?.value === "pickup"; $("#pickNote").hidden = !pick; };
+  const howDefault = () => { const v = $("#sOn").value === "fb" ? "pickup" : "post"; document.querySelector(`input[name="how"][value="${v}"]`).checked = true; howSync(); };
+  $("#sOn").addEventListener("change", howDefault);
+  $("#soldbox").addEventListener("change", e => { if (e.target.name === "how") howSync(); });
   $("#sOk").addEventListener("click", async () => {
-    const d = collect(), on = $("#sOn").value;
+    const d = collect(), on = $("#sOn").value, how = document.querySelector('input[name="how"]:checked')?.value || "post";
     d.listings.forEach(l => { if (l.platform === on) l.status = "sold"; else if (l.status === "live" || l.status === "draft") l.status = "take_down"; });
-    const n = d.listings.filter(l => l.status === "take_down").length;
-    if (await save(d, {sold_on: on, sold_price: num($("#sPrice").value), sold_date: new Date().toLocaleDateString("en-CA")})) {
-      closeSheet(); if (n) toast(`Sold! Take it down on ${n} other app${n > 1 ? "s" : ""}`);
-    }
+    const n = d.listings.filter(l => l.status === "take_down").length, id = cur.id;
+    if (!(await save(d, {sold_on: on, sold_price: num($("#sPrice").value), sold_date: new Date().toLocaleDateString("en-CA")}))) return;
+    const ship = how === "pickup"
+      ? {item_id: id, platform: on, kind: "pickup", status: "awaiting_pickup", buyer_name: $("#sBuyer").value.trim() || null, pickup_note: $("#sPick").value.trim() || null}
+      : {item_id: id, platform: on, kind: "post", status: "needs_label", buyer_name: $("#sBuyer").value.trim() || null};
+    const {error} = await T.sb.from("shipments").insert(ship);
+    closeSheet(); T.badges();
+    toast(error ? "Sale saved, but couldn't add it to Ship & pickups: " + error.message
+      : `Sold! It's on the Ship & pickups page.` + (n ? ` Take it down on ${n} other app${n > 1 ? "s" : ""}.` : ""));
   });
   $("#acts").addEventListener("click", async e => {
     const id = e.target.id; if (!id) return;
@@ -222,6 +253,8 @@ function wire() {
         d.listings.forEach(l => { if (l.status === "sold" || l.status === "take_down") l.status = l.url ? "live" : "not_listed"; });
         if (await save(d, {sold_on: null, sold_price: null, sold_date: null})) closeSheet(); return;
       }
+      $("#sBuyer").value = ""; $("#sPick").value = "";
+      $("#sOn").dispatchEvent(new Event("change"));  // sets Pickup for Marketplace, Post otherwise
       $("#soldbox").classList.toggle("on"); $("#sPrice").focus();
     }
     else if (id === "del") {

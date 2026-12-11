@@ -6,6 +6,8 @@ This is **read-only on every platform**:
 - Never click links or attachments buyers send. The Vinted user jasmine.baker is a known scammer.
 - Don't change any listing.
 
+**Log the run:** at the start, `python3 tools/sb.py run-start sync-stats` (note the id it prints). At the very end, always, `python3 tools/sb.py run-end <id> "<one-line result>"`. The site uses this to show when Claude last checked in.
+
 1. `python3 tools/sb.py list` gives the items and their listing URLs. Only live listings matter.
 
 2. **Stats.** For each app, open the seller's own listings view, one page per app where possible, and record what that app shows:

@@ -38,25 +38,57 @@ T.upload = async (path, file) => {
 };
 
 // ---------- nav ----------
-const PAGES = [["index.html","Rail"],["upload.html","+ Upload"],["shipping.html","Ship","ship"],["messages.html","Messages","msg"]];
+const PAGES = [["index.html","Rail"],["upload.html","+ Upload"],["shipping.html","Ship & pickups","ship"],["messages.html","Messages","msg"]];
 function nav() {
   const here = location.pathname.split("/").pop() || "index.html";
   const el = document.createElement("nav"); el.className = "topnav";
   el.innerHTML = `<div class="wrap"><a class="brand" href="index.html">Wardrobe clear-out</a><div class="links">${
     PAGES.map(([h, l, b]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ""}>${l}${b ? `<span class="nb" data-nb="${b}" hidden></span>` : ""}</a>`).join("")
-  }<button class="ghost sm" id="logout">Sign out</button></div></div>`;
+  }<button class="ghost sm" id="logout">Sign out</button></div><div class="claude-status"></div></div>`;
   document.body.prepend(el);
   T.$("#logout").addEventListener("click", async () => { await T.sb.auth.signOut(); location.href = "index.html"; });
   badges();
+  T.runsReady = loadRuns();
 }
 async function badges() {
   const set = (k, n) => { const e = document.querySelector(`[data-nb="${k}"]`); if (e) { e.textContent = n; e.hidden = !n; } };
   const [s, m] = await Promise.all([
-    T.sb.from("shipments").select("id", {count: "exact", head: true}).neq("status", "shipped"),
+    T.sb.from("shipments").select("id", {count: "exact", head: true}).not("status", "in", "(shipped,picked_up)"),
     T.sb.from("messages").select("id", {count: "exact", head: true}).eq("unread", true)]);
   set("ship", s.count || 0); set("msg", m.count || 0);
 }
 T.badges = badges;
+
+// ---------- Claude's runs (who-does-what clarity) ----------
+// Scheduled posting runs (resale-sync): 8:17, 11:17, 14:17, 17:17, 20:17 local.
+const SYNC_TIMES = [[8,17],[11,17],[14,17],[17,17],[20,17]];
+T.runs = [];
+T.lastRun = kind => T.runs.find(r => !kind || r.kind === kind);
+T.syncScheduled = () => !!(window.TRACKER_CONFIG || {}).syncScheduled;  // flip in config.js once resale-sync exists
+T.nextSync = () => {
+  const now = new Date();
+  for (let d = 0; d < 2; d++) for (const [h, m] of SYNC_TIMES) {
+    const t = new Date(now); t.setDate(now.getDate() + d); t.setHours(h, m, 0, 0);
+    if (t > now) return t;
+  }
+};
+T.time = t => t.toLocaleTimeString("en-AU", {hour: "numeric", minute: "2-digit"}) + (t.toDateString() === new Date().toDateString() ? "" : " tomorrow");
+T.claudeNext = () => T.syncScheduled()
+  ? `on Claude's next run (≈ ${T.time(T.nextSync())}), or say “process the queue” in the Claude desktop app to do it now`
+  : `when you say “process the queue” in the Claude desktop app (automatic runs aren't set up yet)`;
+async function loadRuns() {
+  const {data} = await T.sb.from("runs").select("*").order("started_at", {ascending: false}).limit(30);
+  T.runs = data || [];
+  const el = document.querySelector(".claude-status"); if (!el) return;
+  const last = T.lastRun(), h = new Date().getHours();
+  if (!last) { el.textContent = "Claude hasn't checked in yet"; return; }
+  const hrs = (Date.now() - new Date(last.started_at)) / 36e5;
+  el.textContent = `Claude last checked in ${T.ago(last.started_at)}`;
+  el.title = last.summary || "";
+  el.classList.toggle("stale", hrs > 4 && h >= 9 && h < 22);
+  if (el.classList.contains("stale")) el.textContent += " – open the Claude desktop app";
+}
+T.loadRuns = loadRuns;
 
 // ---------- login ----------
 function loginView(msg) {

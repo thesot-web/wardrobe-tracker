@@ -59,6 +59,12 @@
     <div class="soldbox" id="soldbox">
       <label>Sold on<select id="sOn"></select></label>
       <label>Sold for (A$)<input id="sPrice" inputmode="decimal"></label>
+      <fieldset class="how"><legend>Getting it to the buyer</legend>
+        <label class="radio"><input type="radio" name="how" value="pickup"> Pickup</label>
+        <label class="radio"><input type="radio" name="how" value="post"> Post</label>
+      </fieldset>
+      <label id="pickWrap">Buyer name<input id="sBuyer" placeholder="optional"></label>
+      <label id="pickNote" class="w">Pickup time / place<input id="sPick" placeholder="e.g. Sat 2pm, Richmond (optional)"></label>
       <button class="acc" id="sOk">Confirm sale</button>
     </div>
     <div class="acts" id="acts"></div>

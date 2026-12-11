@@ -13,6 +13,9 @@ Commands:
   sb.py set-stats <item-id> <platform> [views=N] [likes=N] [offers=N]
   sb.py add-message <item-id> <platform> <buyer> <thread-url> <snippet> [ISO-time] [new|read]
   sb.py add-shipment <item-id> <platform> <buyer-name> <address> [label-url] [ship-by]
+  sb.py add-shipment <item-id> fb <buyer-name> --pickup "<when/where>"   pickup order
+  sb.py run-start <process-queue|sync-stats|sale-check>   prints run id (call at start)
+  sb.py run-end <run-id> "<one-line summary>"             call at the end
   sb.py delete-item <item-id>
   sb.py queue                                  items uploaded (to draft) or approved (to post)
   sb.py fetch-photos <item-id> <dir>           download photos (+ TAG-not-for-listing.jpg)
@@ -192,10 +195,20 @@ def main(a):
             row["unread"] = a[7] == "new"
         rest("POST", "messages", "?on_conflict=platform,thread_url", [row], "resolution=merge-duplicates,return=minimal"); print("ok")
     elif c == "add-shipment":
-        row = {"item_id": a[1], "platform": a[2], "buyer_name": a[3], "address": a[4]}
-        if len(a) > 5 and a[5]: row.update(label_url=a[5], status="label_ready")
-        if len(a) > 6: row["ship_by"] = a[6]
-        rest("POST", "shipments", "", [row], "return=minimal"); print("ok")
+        if "--pickup" in a:  # add-shipment <id> fb "<buyer>" --pickup "<when/where note>"
+            i = a.index("--pickup")
+            row = {"item_id": a[1], "platform": a[2], "buyer_name": a[3], "kind": "pickup",
+                   "status": "awaiting_pickup", "pickup_note": a[i + 1] if len(a) > i + 1 else None}
+        else:
+            row = {"item_id": a[1], "platform": a[2], "buyer_name": a[3], "address": a[4] if len(a) > 4 else None}
+            if len(a) > 5 and a[5]: row.update(label_url=a[5], status="label_ready")
+            if len(a) > 6 and a[6]: row["ship_by"] = a[6]
+        r = rest("POST", "shipments", "", [row], "return=representation"); print("ok shipment", r[0]["id"])
+    elif c == "run-start":
+        r = rest("POST", "runs", "", [{"kind": a[1]}], "return=representation"); print(r[0]["id"])
+    elif c == "run-end":
+        rest("PATCH", "runs", "?id=eq." + q(a[1]), {"finished_at": datetime.now(timezone.utc).isoformat(),
+                                                   "summary": a[2] if len(a) > 2 else ""}); print("ok")
     elif c == "queue":
         rows = rest("GET", "items", "?select=id,n,stage,auto_post,user_note,claude_note,photos,tag_photo,title"
                     "&stage=in.(uploaded,approved)&order=n")
@@ -219,7 +232,7 @@ def main(a):
         if len(a) > 3: row["claude_note"] = a[3]
         rest("PATCH", "items", "?id=eq." + q(a[1]), row); print("ok")
     elif c == "shipments":
-        rows = rest("GET", "shipments", "?select=*,items(n,title)&status=neq.shipped&order=created_at")
+        rows = rest("GET", "shipments", "?select=*,items(n,title)&status=not.in.(shipped,picked_up)&order=created_at")
         print(json.dumps(rows, indent=1, ensure_ascii=False) if rows else "no open shipments")
     elif c == "ship-update":
         row = {}

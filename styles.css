@@ -143,3 +143,25 @@ fieldset textarea{width:100%;min-height:90px;padding:10px;border:1.5px solid var
 .step{font-size:12px;font-weight:600;padding:5px 9px;border-radius:999px;border:1.5px solid var(--line);color:var(--mute)}
 .step.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 @media(max-width:600px){.ship{grid-template-columns:minmax(0,1fr)}.big-ph{height:240px}}
+
+/* ---- who's turn + pickups ---- */
+.topnav .claude-status{flex-basis:100%;font-size:12px;opacity:.75;padding:2px 0 0}
+.topnav .claude-status.stale{opacity:1;color:#ffb3bd;font-weight:700}
+.topnav .claude-status:empty{display:none}
+.who{font:700 12px/1 Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;padding:6px 9px;border-radius:999px;white-space:nowrap}
+.who.you{background:var(--acc);color:#fff}.who.claude{background:var(--ink);color:var(--bg)}
+.banner>span:not(.who){flex:1 1 220px}
+.progress{border:2px solid var(--ink);border-radius:12px;padding:12px 14px;margin-bottom:12px;background:var(--card)}
+.progress p{margin:10px 0 0;font-size:15px}
+.psteps{display:flex;flex-wrap:wrap;gap:4px}
+.pstep{display:inline-flex;flex-direction:column;font-size:12px;font-weight:600;padding:6px 10px;border-radius:10px;border:1.5px solid var(--line);color:var(--mute);line-height:1.2}
+.pstep small{font-weight:500;font-size:11px;opacity:.8}
+.pstep.done{border-color:var(--ink);color:var(--ink)}
+.pstep.now{background:var(--acc);border-color:var(--acc);color:#fff}
+.ship .kind{background:var(--ink);color:var(--bg);font-weight:700;font-size:11px;padding:3px 7px;border-radius:999px;margin-right:4px}
+.ship.pickup{border-style:dashed}
+fieldset.how{flex:1 1 100%;display:flex;gap:16px;align-items:center;padding:8px 12px;border-width:1.5px}
+fieldset.how legend{font-size:13px;color:var(--mute)}
+.radio{display:flex !important;flex-direction:row;gap:6px;align-items:center;font-size:15px;color:var(--ink)}
+.radio input{width:20px;height:20px;min-height:0}
+.soldbox label.w,#pickNote{flex:1 1 100%}
