@@ -10,7 +10,7 @@ Run from `~/Desktop/Declutter/tracker`. It replaces the old `resale-sale-check`,
 
 1. **Search the connected Gmail (read-only) for sale emails since the last run:**
    - Vinted and eBay sale emails
-   - FB Marketplace (rare, as Marketplace usually sends no sale email)
+   - FB Marketplace: usually no sale email. FB sales come from the user tapping "Mark sold" on the site, which `sb.py takedowns` picks up.
    - Depop: its emails are forwarded from the user's other Gmail and keep the depop.com sender
 
    Ignore "favourited", "listed", security and marketing emails. Never click links in the emails. Use them only to identify the sale.

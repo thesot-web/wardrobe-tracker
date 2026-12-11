@@ -207,3 +207,4 @@ details.item-msgs[open]>summary::after{transform:rotate(180deg)}
 details.item-msgs>summary .meta{color:var(--mute);font-size:14px;margin-top:2px}
 details.item-msgs>summary .acts-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 details.item-msgs[open]>summary{margin-bottom:12px}
+.soldbox .hint{flex:1 1 100%;margin:0}
