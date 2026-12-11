@@ -51,6 +51,8 @@ T.msgSummary = ms => {
   const n = ms.filter(m => m.unread).length, o = T.bestOffer(ms);
   return [n ? `${n} new` : "", o ? "offer " + T.money(o) : ""].filter(Boolean).join(" · ");
 };
+const SHOW = 8;
+const SHORT = {fb: "FB"};  // tab labels on phones  // buyers shown per app before "Show N more"
 T.buyers = (ms, price, uid) => {
   const by = Object.fromEntries(P.map(([k]) => [k, []]));
   ms.forEach(m => (by[m.platform] = by[m.platform] || []).push(m));
@@ -70,8 +72,11 @@ T.buyers = (ms, price, uid) => {
   };
   return `<div class="buyers" data-uid="${T.esc(uid || "")}"><div class="tabs" role="tablist">${keys.map(k => {
       const n = by[k].length, u = by[k].filter(m => m.unread).length;
-      return `<button role="tab" class="tab" data-tab="${k}" aria-selected="${k === tab}">${T.esc(T.NAME[k] || k)} <small>${n}</small>${u ? `<i class="dot" title="${u} new"></i>` : ""}</button>`; }).join("")}</div>
-    ${keys.map(k => `<div class="panel" data-panel="${k}"${k === tab ? "" : " hidden"}>${by[k].length ? by[k].map(row).join("") : `<p class="sub">No messages on ${T.esc(T.NAME[k] || k)} yet.</p>`}</div>`).join("")}</div>`;
+      return `<button role="tab" class="tab" data-tab="${k}" aria-selected="${k === tab}"><span class="lg">${T.esc(T.NAME[k] || k)}</span><span class="sh">${T.esc(SHORT[k] || T.NAME[k] || k)}</span> <small>${n}</small>${u ? `<i class="dot" title="${u} new"></i>` : ""}</button>`; }).join("")}</div>
+    ${keys.map(k => { const list = by[k], more = list.length - SHOW;
+      return `<div class="tpanel" data-panel="${k}"${k === tab ? "" : " hidden"}>${list.length
+        ? list.slice(0, SHOW).map(row).join("") + (more > 0 ? `<div class="more" hidden>${list.slice(SHOW).map(row).join("")}</div><button class="ghost sm showmore" data-more>Show ${more} more</button>` : "")
+        : `<p class="sub">No messages on ${T.esc(T.NAME[k] || k)} yet.</p>`}</div>`; }).join("")}</div>`;
 };
 // One delegated handler per container: tab switching, mark read (single / all for an item).
 T.wireBuyers = (root, after) => root.addEventListener("click", e => {
@@ -79,6 +84,8 @@ T.wireBuyers = (root, after) => root.addEventListener("click", e => {
   if (tb) { const box = tb.closest(".buyers");
     box.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", b === tb));
     box.querySelectorAll("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== tb.dataset.tab); return; }
+  const mb = e.target.closest("[data-more]");
+  if (mb) { mb.previousElementSibling.hidden = false; mb.remove(); return; }
   const r = e.target.closest("[data-read]"), all = e.target.closest("[data-readall]");
   let q = r ? T.sb.from("messages").update({unread: false}).eq("id", +r.dataset.read)
         : all ? T.sb.from("messages").update({unread: false}).eq("item_id", all.dataset.readall).eq("unread", true) : null;

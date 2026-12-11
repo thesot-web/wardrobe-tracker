@@ -169,12 +169,13 @@ fieldset.how legend{font-size:13px;color:var(--mute)}
 /* ---------- Buyers: tabs per app, drop-down per buyer ---------- */
 .msg-head{display:flex;align-items:center;gap:10px}.msg-head small{color:var(--mute);font-weight:500}.msg-head button{margin-left:auto}
 .buyers{display:grid;gap:8px}
-.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.tabs::-webkit-scrollbar{display:none}
-.tab{flex:none;position:relative;min-height:40px;padding:0 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-weight:600}
-.tab small{opacity:.65;margin-left:4px;font-weight:500}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tab{position:relative;min-height:40px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-weight:600}
+.tab small{opacity:.65;margin-left:2px;font-weight:500}.tab .sh{display:none}
+@media(max-width:600px){.tab{font-size:14px}.tab .lg{display:none}.tab .sh{display:inline}}
 .tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tab .dot{position:absolute;top:4px;right:4px;width:9px;height:9px;border-radius:50%;background:var(--acc)}
-.panel{display:grid;gap:8px}.panel[hidden]{display:none}
+.tpanel{display:grid;gap:8px}.tpanel[hidden]{display:none}.tpanel .more{display:grid;gap:8px}.tpanel .more[hidden]{display:none}.showmore{justify-self:start}
 details.buyer{border:1.5px solid var(--line);border-radius:10px;background:var(--card)}
 details.buyer.unread{border-color:var(--ink)}
 details.buyer>summary{list-style:none;cursor:pointer;padding:12px 36px 12px 12px;position:relative}
@@ -196,10 +197,13 @@ details.buyer[open] .last{display:none}
 details.buyer .acts-row{padding:0 12px 12px;display:flex;flex-wrap:wrap;gap:8px}
 .nolink{color:var(--mute)}
 /* Messages page: one card per item */
-.list{display:grid;gap:12px}
 details.item-msgs{border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:12px}
 details.item-msgs.unread{border-color:var(--ink)}
-details.item-msgs>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px}
+details.item-msgs>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;position:relative;padding-right:24px}
+details.item-msgs>summary::after{content:"▾";position:absolute;right:0;top:0;color:var(--mute);transition:transform .15s}
+details.item-msgs[open]>summary::after{transform:rotate(180deg)}
+@media(max-width:600px){details.item-msgs>summary{grid-template-columns:56px minmax(0,1fr)}details.item-msgs>summary .mini{width:56px;height:70px}
+  .who-line small{flex-basis:100%;margin-left:0;order:9}}
 details.item-msgs>summary .meta{color:var(--mute);font-size:14px;margin-top:2px}
 details.item-msgs>summary .acts-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 details.item-msgs[open]>summary{margin-bottom:12px}

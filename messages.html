@@ -45,7 +45,7 @@ function render() {
   if (!groups.length) { $("#list").innerHTML = `<div class="empty"><h2>No messages yet</h2><p>When Claude checks the apps, buyer messages show up here, grouped by item and app.</p></div>`; return; }
   $("#list").innerHTML = list.map((g, n) => { const it = g.it, ph = T.urls[(it.photos || [])[it.cover || 0]], u = g.ms.filter(m => m.unread).length;
     const apps = [...new Set(g.ms.map(m => T.NAME[m.platform] || m.platform))].join(", ");
-    return `<details class="item-msgs${u ? " unread" : ""}"${n === 0 || u ? " open" : ""}><summary>
+    return `<details class="item-msgs${u ? " unread" : ""}"${n < 3 && (u || n === 0) ? " open" : ""}><summary>
         <div class="mini" style="${ph ? `background-image:url('${esc(ph)}')` : ""}"></div>
         <div class="body"><b>#${esc(it.n ?? "?")} ${esc(it.title || "Item")}</b>${it.sold_on ? ` <span class="flag">SOLD</span>` : ""}
           <div class="meta">${g.ms.length} buyer${g.ms.length > 1 ? "s" : ""}${u ? ` · <b>${u} new</b>` : ""} · ${esc(apps)}</div>
