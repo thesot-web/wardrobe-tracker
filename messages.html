@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Messages – Wardrobe Clear-out</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="band" data-page hidden><div class="wrap narrow">
+  <h1>Messages</h1>
+  <p class="sub">Buyer messages from every app, collected when Claude checks in. Reply in the app itself – tap “Open in …”.</p>
+  <div class="bar" id="bar"></div>
+  <div class="list" id="list"><p class="sub">Loading…</p></div>
+</div></main>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+(() => {
+const {$, esc, ago, safeUrl, NAME} = T;
+let all = [], only = "unread";
+async function load() {
+  const {data, error} = await T.sb.from("messages").select("*, items(n,title,photos,cover)").order("at", {ascending: false});
+  if (error) { $("#list").innerHTML = `<p class="sub">Couldn't load: ${esc(error.message)}</p>`; return; }
+  all = data || [];
+  await T.sign(all.map(m => m.items && (m.items.photos || [])[m.items.cover || 0]));
+  render();
+}
+function render() {
+  const u = all.filter(m => m.unread).length;
+  if (only === "unread" && !u) only = "all";
+  $("#bar").innerHTML = [["unread", "Unread", u], ["all", "All", all.length]].map(([k, l, c]) =>
+    `<button class="chip" data-f="${k}" aria-pressed="${only === k}">${l}<small>${c}</small></button>`).join("");
+  const list = all.filter(m => only === "all" || m.unread);
+  if (!list.length) { $("#list").innerHTML = `<div class="empty"><h2>No messages yet</h2><p>When Claude checks the apps, buyer messages show up here, linked to the right item.</p></div>`; return; }
+  $("#list").innerHTML = list.map(m => { const it = m.items || {}, ph = T.urls[(it.photos || [])[it.cover || 0]], link = safeUrl(m.thread_url);
+    return `<div class="row-card${m.unread ? " unread" : ""}">
+      <div class="mini" style="${ph ? `background-image:url('${esc(ph)}')` : ""}"></div>
+      <div class="body"><div><b>${esc(m.buyer || "Buyer")}</b> <small>on ${esc(NAME[m.platform] || m.platform)} · ${esc(ago(m.at))}${m.unread ? " · new" : ""}</small></div>
+        <div class="meta">#${esc(it.n ?? "?")} ${esc(it.title || "")}</div>
+        <p>${esc(m.snippet)}</p>
+        <div class="acts-row">${link ? `<a class="btn pri sm" href="${esc(link)}" target="_blank" rel="noopener" data-read="${m.id}">Open in ${esc(NAME[m.platform] || "app")} ↗</a>` : ""}
+          ${m.unread ? `<button class="ghost sm" data-read="${m.id}">Mark read</button>` : ""}</div></div></div>`; }).join("");
+}
+T.boot(() => {
+  $("#bar").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) { only = b.dataset.f; render(); } });
+  $("#list").addEventListener("click", e => { const b = e.target.closest("[data-read]"); if (!b) return;
+    T.sb.from("messages").update({unread: false}).eq("id", +b.dataset.read).then(() => { load(); T.badges(); }); });
+  load();
+});
+})();
+</script>
+</body>
+</html>

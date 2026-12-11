@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Upload item – Wardrobe Clear-out</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="band" data-page hidden><div class="wrap narrow">
+  <h1>Upload an item</h1>
+  <p class="sub">Add the photos and your price &amp; size tag. Claude writes the listing and puts it on the rail as a draft for you to approve.</p>
+
+  <form id="up" class="stack">
+    <fieldset>
+      <legend>1 · Garment photos <small>(the first one is the cover)</small></legend>
+      <div class="thumbs" id="gThumbs"></div>
+      <label class="pick">+ Add photos<input id="gFiles" type="file" accept="image/*" multiple hidden></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>2 · Price &amp; size tag photo</legend>
+      <p class="hint">Only Claude sees this one. It's used for the price and size, never posted, and deleted once read.</p>
+      <div class="thumbs" id="tThumb"></div>
+      <label class="pick">+ Add tag photo<input id="tFile" type="file" accept="image/*" hidden></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>3 · Anything Claude should know? <small>(optional)</small></legend>
+      <textarea id="note" placeholder="e.g. tag says XXL but fits like XL · small mark on the back · don't go under $40"></textarea>
+    </fieldset>
+
+    <label class="check"><input type="checkbox" id="auto"> <span><b>Post without asking me</b><br><small>Skip the draft – Claude posts it to all 4 apps straight away. Handy when you upload a batch and head out.</small></span></label>
+
+    <button class="pri big-btn" type="submit" id="go">Upload item</button>
+    <p id="status" role="status"></p>
+  </form>
+
+  <div id="done" hidden class="donebox">
+    <h2>Uploaded ✓</h2>
+    <p id="doneText"></p>
+    <div class="acts-row"><button class="pri" id="another">Upload another</button><a class="btn ghost" href="index.html">Back to the rail</a></div>
+  </div>
+</div></main>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script src="upload.js"></script>
+</body>
+</html>

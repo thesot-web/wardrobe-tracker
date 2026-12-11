@@ -10,28 +10,16 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-
-<section id="loginView" hidden>
-  <div class="login">
-    <h2>Wardrobe clear-out</h2>
-    <p>Sign in with your email. We'll send you a link – tap it on this device.</p>
-    <form id="loginForm" style="display:block">
-      <input id="email" type="email" autocomplete="email" required placeholder="you@example.com" aria-label="Email">
-      <button class="pri" type="submit" style="width:100%">Email me a sign-in link</button>
-    </form>
-    <p id="loginNote" role="status"></p>
-  </div>
-</section>
-
-<section id="appView" hidden>
+<section data-page hidden>
 <header class="band"><div class="wrap">
   <div class="top">
     <div><h1>Wardrobe clear-out</h1><p class="sub">Every garment, every app, one rail. Prices in AUD.</p></div>
-    <div class="btns"><button class="pri" id="add">+ Add item</button><button class="ghost" id="logout">Sign out</button></div>
+    <a class="btn pri" href="upload.html">+ Upload item</a>
   </div>
   <div class="stats" id="stats"></div>
 </div></header>
 <main class="band"><div class="wrap">
+  <div id="banner"></div>
   <div class="bar" id="bar"><input id="q" type="search" placeholder="Search brand, title, size…" aria-label="Search items"></div>
   <p id="note">Loading your rail…</p>
   <div class="grid" id="grid"></div>
@@ -42,11 +30,11 @@
   <div class="scrim" id="scrim"></div>
   <div class="panel">
     <div class="phead"><h2 id="ptitle">Item</h2><button class="ghost" id="close">Close</button></div>
+    <div id="notice"></div>
     <div class="reel" id="reel"></div>
     <input type="file" id="file" accept="image/*" multiple hidden>
 
-    <h3 class="sec">On the apps</h3>
-    <div class="apps" id="apps"></div>
+    <div id="appsWrap"><h3 class="sec">On the apps</h3><div class="apps" id="apps"></div></div>
 
     <div id="msgWrap" hidden><h3 class="sec">Messages</h3><div class="msgs" id="msgs"></div></div>
 
@@ -73,19 +61,14 @@
       <label>Sold for (A$)<input id="sPrice" inputmode="decimal"></label>
       <button class="acc" id="sOk">Confirm sale</button>
     </div>
-    <div class="acts">
-      <button class="pri" id="save">Save</button>
-      <button class="ghost" id="cpT">Copy title</button>
-      <button class="ghost" id="cpD">Copy description</button>
-      <button class="ghost" id="sold">Mark sold</button>
-      <button class="ghost" id="del">Delete item</button>
-    </div>
+    <div class="acts" id="acts"></div>
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
+<script src="common.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

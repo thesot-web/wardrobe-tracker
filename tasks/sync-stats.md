@@ -1,0 +1,25 @@
+# Sync stats and messages (read-only)
+
+Run from `~/Desktop/Declutter/tracker` after process-queue, or when asked to "sync stats".
+This is **read-only on every platform**:
+- Never reply to, like or offer to anyone.
+- Never click links or attachments buyers send. The Vinted user jasmine.baker is a known scammer.
+- Don't change any listing.
+
+1. `python3 tools/sb.py list` gives the items and their listing URLs. Only live listings matter.
+
+2. **Stats.** For each app, open the seller's own listings view, one page per app where possible, and record what that app shows:
+   - **Depop:** views and likes (Selling / item page "views", heart count).
+   - **Vinted:** views and favourites (shown on your own item page).
+   - **eBay:** views and watchers (Seller Hub → Listings → Active). Also offers, if any.
+   - **Marketplace:** clicks and saves (Your listings → Insights). Clicks go in `views`.
+
+   Write each one with `python3 tools/sb.py set-stats <id> <app> views=N likes=N [offers=N]`. Leave out any number that app doesn't show; don't guess.
+
+3. **Messages.** Open each app's inbox. For each conversation:
+   - **Match it to an item** using the listing it's about. If it can't be matched clearly, skip it.
+   - **Record it:** `python3 tools/sb.py add-message <id> <app> "<buyer>" "<thread url>" "<last message, ≤200 chars>" "<ISO time>" new|read`. Re-adding the same thread updates it.
+   - **Thread URL:** use the app's own conversation URL (https only), so the site's "Open in …" button lands in that thread.
+   - **New or read:** pass `new` only if the last message is from the buyer and newer than the last sync. Otherwise pass `read`.
+
+4. **Notify** only for something actionable, e.g. "New offer on #6 Nike drill top (eBay, $35)" or "3 new buyer messages". Don't notify for stats changes alone.

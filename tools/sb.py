@@ -11,9 +11,15 @@ Commands:
   sb.py set-listing <item-id> <platform> <status> [url] [price]
   sb.py mark-sold <item-id> <platform> <price> [YYYY-MM-DD]
   sb.py set-stats <item-id> <platform> [views=N] [likes=N] [offers=N]
-  sb.py add-message <item-id> <platform> <buyer> <thread-url> <snippet> [ISO-time]
+  sb.py add-message <item-id> <platform> <buyer> <thread-url> <snippet> [ISO-time] [new|read]
   sb.py add-shipment <item-id> <platform> <buyer-name> <address> [label-url] [ship-by]
   sb.py delete-item <item-id>
+  sb.py queue                                  items uploaded (to draft) or approved (to post)
+  sb.py fetch-photos <item-id> <dir>           download photos (+ TAG-not-for-listing.jpg)
+  sb.py drop-tag <item-id>                     delete the tag photo after reading it
+  sb.py set-stage <item-id> <stage> [note]     uploaded|draft|approved|posting|listed|discarded
+  sb.py shipments                              open shipments
+  sb.py ship-update <shipment-id> key=val ...  e.g. label_url=… status=label_ready
 
 ITEM FORMAT (JSON) – same field names as the old claude.ai tracker:
   {"id","n","brand","cat","size","cond","colour","material","meas","title","desc","tags",
@@ -33,7 +39,8 @@ STATUS_MAP = {"todo": "not_listed", "remove": "take_down", "ended": "removed"}
 STATUSES = ("not_listed", "draft", "live", "sold", "take_down", "removed")
 # input field -> column
 COLS = {k: k for k in ("n", "brand", "cat", "size", "cond", "colour", "material", "meas",
-                       "title", "tags", "price", "floor", "notes", "cover", "description", "price_note")}
+                       "title", "tags", "price", "floor", "notes", "cover", "description", "price_note",
+                       "stage", "auto_post", "user_note", "claude_note")}
 COLS.update({"desc": "description", "priceNote": "price_note"})
 
 
@@ -54,7 +61,7 @@ def _env():
 URL, KEY = None, None
 
 
-def req(method, path, body=None, headers=None, raw=None, ctype="application/json"):
+def req(method, path, body=None, headers=None, raw=None, ctype="application/json", binary=False):
     global URL, KEY
     if URL is None:
         URL, KEY = _env()
@@ -70,7 +77,10 @@ def req(method, path, body=None, headers=None, raw=None, ctype="application/json
     r = urllib.request.Request(URL + path, data=data, method=method, headers=h)
     try:
         with urllib.request.urlopen(r, timeout=60) as resp:
-            txt = resp.read().decode()
+            blob = resp.read()
+            if binary:
+                return blob
+            txt = blob.decode()
             return json.loads(txt) if txt.strip() else None
     except urllib.error.HTTPError as e:
         sys.exit("%s %s -> %s %s" % (method, path, e.code, e.read().decode()[:500]))
@@ -92,9 +102,9 @@ def num(v):
         return None
 
 
-def upload_photo(item_id, path, idx):
+def upload_photo(item_id, path, idx, prefix=""):
     blob = open(path, "rb").read()
-    key = "%s/%02d-%s.jpg" % (item_id, idx + 1, hashlib.sha256(blob).hexdigest()[:10])
+    key = "%s/%s%02d-%s.jpg" % (item_id, prefix, idx + 1, hashlib.sha256(blob).hexdigest()[:10])
     req("POST", "/storage/v1/object/photos/" + key, raw=blob, ctype="image/jpeg",
         headers={"x-upsert": "true"})
     return key
@@ -113,6 +123,9 @@ def upsert_item(it):
             row[col] = num(v) if col in ("price", "floor") else int(v or 0) if col == "cover" else v
     if "photos" in it:
         row["photos"] = photos
+    if "tag_photo" in it:  # handmade price/size tag: Claude-only, never listed
+        tp = it["tag_photo"]
+        row["tag_photo"] = upload_photo(iid, tp, 0, "tag-") if tp and os.path.isfile(tp) else tp
     rest("POST", "items", "?on_conflict=id", [row], "resolution=merge-duplicates,return=minimal")
     for p, v in (it.get("plat") or {}).items():
         set_listing(iid, p, v.get("s", "not_listed"), v.get("url"), v.get("price"))
@@ -174,13 +187,45 @@ def main(a):
         rest("POST", "listings", "?on_conflict=item_id,platform", [row], "resolution=merge-duplicates,return=minimal"); print("ok")
     elif c == "add-message":
         row = {"item_id": a[1], "platform": a[2], "buyer": a[3], "thread_url": a[4], "snippet": a[5],
-               "at": a[6] if len(a) > 6 else datetime.now(timezone.utc).isoformat()}
+               "at": a[6] if len(a) > 6 and a[6] else datetime.now(timezone.utc).isoformat()}
+        if len(a) > 7:  # "new" or "read"
+            row["unread"] = a[7] == "new"
         rest("POST", "messages", "?on_conflict=platform,thread_url", [row], "resolution=merge-duplicates,return=minimal"); print("ok")
     elif c == "add-shipment":
         row = {"item_id": a[1], "platform": a[2], "buyer_name": a[3], "address": a[4]}
         if len(a) > 5 and a[5]: row.update(label_url=a[5], status="label_ready")
         if len(a) > 6: row["ship_by"] = a[6]
         rest("POST", "shipments", "", [row], "return=minimal"); print("ok")
+    elif c == "queue":
+        rows = rest("GET", "items", "?select=id,n,stage,auto_post,user_note,claude_note,photos,tag_photo,title"
+                    "&stage=in.(uploaded,approved)&order=n")
+        print(json.dumps(rows, indent=1, ensure_ascii=False) if rows else "queue empty")
+    elif c == "fetch-photos":
+        it = rest("GET", "items", "?select=photos,tag_photo&id=eq." + q(a[1]))[0]
+        os.makedirs(a[2], exist_ok=True)
+        for i, p in enumerate(it["photos"] or []):
+            out = os.path.join(a[2], "%02d.jpg" % (i + 1))
+            open(out, "wb").write(req("GET", "/storage/v1/object/photos/" + p, binary=True)); print(out)
+        if it["tag_photo"]:
+            out = os.path.join(a[2], "TAG-not-for-listing.jpg")
+            open(out, "wb").write(req("GET", "/storage/v1/object/photos/" + it["tag_photo"], binary=True)); print(out)
+    elif c == "drop-tag":
+        it = rest("GET", "items", "?select=tag_photo&id=eq." + q(a[1]))[0]
+        if it["tag_photo"]:
+            req("DELETE", "/storage/v1/object/photos/" + it["tag_photo"])
+        rest("PATCH", "items", "?id=eq." + q(a[1]), {"tag_photo": None}); print("tag photo deleted")
+    elif c == "set-stage":
+        row = {"stage": a[2]}
+        if len(a) > 3: row["claude_note"] = a[3]
+        rest("PATCH", "items", "?id=eq." + q(a[1]), row); print("ok")
+    elif c == "shipments":
+        rows = rest("GET", "shipments", "?select=*,items(n,title)&status=neq.shipped&order=created_at")
+        print(json.dumps(rows, indent=1, ensure_ascii=False) if rows else "no open shipments")
+    elif c == "ship-update":
+        row = {}
+        for kv in a[2:]:
+            k, v = kv.split("=", 1); row[k] = v
+        rest("PATCH", "shipments", "?id=eq." + q(a[1]), row); print("ok")
     elif c == "delete-item":
         rest("DELETE", "items", "?id=eq." + q(a[1])); print("deleted")
     else:
