@@ -31,4 +31,6 @@ If Hide isn't offered, use **Mark as sold**. Delete only as a last resort, and s
 Otherwise use **Delete**, and say "deleted on Depop" in the summary.
 
 ## Traps
+- Depop: "Mark as sold" isn't on the item or edit page. Use depop.com/sellinghub/selling/active/ › the item › Manage › Mark as sold › Confirm.
+- eBay: Seller Hub isn't enabled on this account. Use ebay.com.au/mys/active › the item's arrow menu › End listing › End listing (no reason is asked).
 - (Add a line here when an app's flow differs from the above.)

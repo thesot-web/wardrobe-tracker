@@ -208,3 +208,11 @@ details.item-msgs>summary .meta{color:var(--mute);font-size:14px;margin-top:2px}
 details.item-msgs>summary .acts-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 details.item-msgs[open]>summary{margin-bottom:12px}
 .soldbox .hint{flex:1 1 100%;margin:0}
+.bar select{min-height:44px;padding:0 12px;border:2px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;flex:0 1 auto}
+@media(max-width:600px){.bar select{flex:1 1 40%}}
+.sold-sec{margin-top:36px;border-top:2px solid var(--ink);padding-top:14px}
+.sold-sec>summary{list-style:none;cursor:pointer;margin-bottom:14px}.sold-sec>summary::-webkit-details-marker{display:none}
+.sold-sec>summary h2{display:inline;font-size:22px}.sold-sec>summary h2 small{font:500 15px Inter,sans-serif;color:var(--mute);margin-left:8px}
+.sold-sec>summary::after{content:" ▾";color:var(--mute)}.sold-sec[open]>summary::after{content:" ▴"}
+.tag.sold{opacity:.8}.tag.sold .ph{filter:grayscale(.5)}
+.item-msgs.archived{opacity:.75}

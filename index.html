@@ -7,7 +7,7 @@
 <title>Wardrobe Clear-out</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=202612121036">
+<link rel="stylesheet" href="styles.css?v=202612121043">
 </head>
 <body>
 <section data-page hidden>
@@ -20,9 +20,11 @@
 </div></header>
 <main class="band"><div class="wrap">
   <div id="banner"></div>
-  <div class="bar" id="bar"><input id="q" type="search" placeholder="Search brand, title, size…" aria-label="Search items"></div>
+  <div class="bar" id="bar"><input id="q" type="search" placeholder="Search brand, title, size…" aria-label="Search items">
+    <select id="sort" aria-label="Sort items"></select><select id="type" aria-label="Filter by item type"></select></div>
   <p id="note">Loading your rail…</p>
   <div class="grid" id="grid"></div>
+  <div id="soldSec"></div>
 </div></main>
 </section>
 
@@ -74,8 +76,8 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612121036"></script>
-<script src="common.js?v=202612121036"></script>
-<script src="app.js?v=202612121036"></script>
+<script src="config.js?v=202612121043"></script>
+<script src="common.js?v=202612121043"></script>
+<script src="app.js?v=202612121043"></script>
 </body>
 </html>

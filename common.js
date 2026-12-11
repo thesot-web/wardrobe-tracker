@@ -119,7 +119,8 @@ async function badges() {
   const set = (k, n) => { const e = document.querySelector(`[data-nb="${k}"]`); if (e) { e.textContent = n; e.hidden = !n; } };
   const [s, m] = await Promise.all([
     T.sb.from("shipments").select("id", {count: "exact", head: true}).not("status", "in", "(shipped,picked_up)"),
-    T.sb.from("messages").select("id", {count: "exact", head: true}).eq("unread", true)]);
+    // Only unread messages on unsold items count; sold items' threads are archived.
+    T.sb.from("messages").select("id, items!inner(sold_on)", {count: "exact", head: true}).eq("unread", true).is("items.sold_on", null)]);
   set("ship", s.count || 0); set("msg", m.count || 0);
 }
 T.badges = badges;

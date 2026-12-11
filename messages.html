@@ -7,7 +7,7 @@
 <title>Messages – Wardrobe Clear-out</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=202612121036">
+<link rel="stylesheet" href="styles.css?v=202612121043">
 </head>
 <body>
 <main class="band" data-page hidden><div class="wrap narrow">
@@ -18,13 +18,16 @@
 </div></main>
 <div class="toast" id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612121036"></script>
-<script src="common.js?v=202612121036"></script>
+<script src="config.js?v=202612121043"></script>
+<script src="common.js?v=202612121043"></script>
 <script>
 (() => {
 const {$, esc} = T;
 let groups = [], only = "unread";
-const F = [["unread", "Unread", g => g.ms.some(m => m.unread)], ["waiting", "Waiting on you", g => g.ms.some(T.waiting)], ["all", "All", () => true]];
+// Sold items' conversations are archived: kept out of Unread / Waiting / All, shown under their own chip.
+const arch = g => !!g.it.sold_on;
+const F = [["unread", "Unread", g => !arch(g) && g.ms.some(m => m.unread)], ["waiting", "Waiting on you", g => !arch(g) && g.ms.some(T.waiting)],
+  ["all", "All", g => !arch(g)], ["archived", "Archived (sold)", arch]];
 async function load() {
   const {data, error} = await T.sb.from("messages").select("*, items(id,n,title,price,photos,cover,sold_on)").order("at", {ascending: false});
   if (error) { $("#list").innerHTML = `<p class="sub">Couldn't load: ${esc(error.message)}</p>`; return; }
@@ -36,18 +39,19 @@ async function load() {
   render();
 }
 function renderBar() {
-  $("#bar").innerHTML = F.map(([k, l, f]) => `<button class="chip" data-f="${k}" aria-pressed="${only === k}">${l}<small>${groups.filter(f).length}</small></button>`).join("");
+  $("#bar").innerHTML = F.filter(([k, , f]) => k !== "archived" || groups.some(f)).map(([k, l, f]) => `<button class="chip" data-f="${k}" aria-pressed="${only === k}">${l}<small>${groups.filter(f).length}</small></button>`).join("");
 }
 function render() {
-  if (only !== "all" && !groups.some(F.find(f => f[0] === only)[2])) only = F.find(f => groups.some(f[2]))?.[0] || "all";
+  if (only !== "all" && only !== "archived" && !groups.some(F.find(f => f[0] === only)[2])) only = F.find(f => f[0] !== "archived" && groups.some(f[2]))?.[0] || "all";
   renderBar();
   const list = groups.filter(F.find(f => f[0] === only)[2]);
+  if (groups.length && !list.length) { $("#list").innerHTML = `<p class="sub">${only === "archived" ? "No sold items with messages." : "Nothing here – conversations for sold items are under Archived."}</p>`; return; }
   if (!groups.length) { $("#list").innerHTML = `<div class="empty"><h2>No messages yet</h2><p>When Claude checks the apps, buyer messages show up here, grouped by item and app.</p></div>`; return; }
-  $("#list").innerHTML = list.map((g, n) => { const it = g.it, ph = T.urls[(it.photos || [])[it.cover || 0]], u = g.ms.filter(m => m.unread).length;
-    const apps = [...new Set(g.ms.map(m => T.NAME[m.platform] || m.platform))].join(", ");
-    return `<details class="item-msgs${u ? " unread" : ""}"${n < 3 && (u || n === 0) ? " open" : ""}><summary>
+  $("#list").innerHTML = list.map((g, n) => { const it = g.it, ph = T.urls[(it.photos || [])[it.cover || 0]], u = g.it.sold_on ? 0 : g.ms.filter(m => m.unread).length;
+    const apps = [...new Set(g.ms.map(m => T.NAME[m.platform] || m.platform))].join(", "), a = arch(g);
+    return `<details class="item-msgs${u ? " unread" : ""}${a ? " archived" : ""}"${!a && n < 3 && (u || n === 0) ? " open" : ""}><summary>
         <div class="mini" style="${ph ? `background-image:url('${esc(ph)}')` : ""}"></div>
-        <div class="body"><b>#${esc(it.n ?? "?")} ${esc(it.title || "Item")}</b>${it.sold_on ? ` <span class="flag">SOLD</span>` : ""}
+        <div class="body"><b>#${esc(it.n ?? "?")} ${esc(it.title || "Item")}</b>${it.sold_on ? ` <span class="flag">SOLD on ${esc(T.NAME[it.sold_on] || it.sold_on)}</span>` : ""}
           <div class="meta">${g.ms.length} buyer${g.ms.length > 1 ? "s" : ""}${u ? ` · <b>${u} new</b>` : ""} · ${esc(apps)}</div>
           ${T.bestOffer(g.ms) ? `<div class="meta">Best offer ${esc(T.money(T.bestOffer(g.ms)))}${T.num(it.price) ? " · asking " + esc(T.money(T.num(it.price))) : ""}</div>` : ""}
           <div class="acts-row"><a class="ghost sm btn" href="index.html#${esc(it.id || "")}">Open item</a>${u ? `<button class="ghost sm" data-readall="${esc(it.id)}">Mark all read</button>` : ""}</div></div>

@@ -78,29 +78,73 @@ function renderBar() {
   $("#bar").insertAdjacentHTML("beforeend", STAGES.filter(([k]) => k === "all" || c(k))
     .map(([k, l]) => `<button class="chip" data-f="${k}" aria-pressed="${filter === k}">${l}<small>${c(k)}</small></button>`).join(""));
 }
-function renderGrid() {
-  const q = $("#q").value.trim().toLowerCase();
-  const list = items.filter(i => inGroup(i, filter) && (!q || [i.title, i.brand, i.cat, i.size, i.colour, i.user_note].join(" ").toLowerCase().includes(q)));
-  if (!items.length) {
-    $("#grid").innerHTML = `<div class="empty" style="grid-column:1/-1"><h2>Nothing on the rail yet</h2><p><a href="upload.html">Upload your first item</a>. If you expected items here, your login email may not be in <code>allowed_users</code>.</p></div>`;
-    return;
-  }
-  if (!list.length) { $("#grid").innerHTML = `<div class="empty" style="grid-column:1/-1">Nothing matches that filter.</div>`; return; }
-  $("#grid").innerHTML = list.map(i => {
-    const ph = T.urls[(i.photos || [])[i.cover || 0]], w = where(i);
-    return `<div class="tag${pre(i) ? " pre" : ""}" tabindex="0" role="button" data-id="${esc(i.id)}">
+// ---------- sort & type filter ----------
+const SORTS = [["new","Newest first"],["old","Oldest first"],["plo","Price: low → high"],["phi","Price: high → low"],["size","Size"],["type","Item type"],["brand","Brand"],["hot","Most interest"]];
+const LETTER = ["XXS","XS","S","M","L","XL","XXL","3XL","4XL"];
+const normType = c => (c || "").trim().toLowerCase();
+// Letter sizes first (XS…3XL), then numeric (W32, 10, 34), then anything else A–Z.
+function sizeKey(sz) {
+  const s = (sz || "").trim().toUpperCase().replace(/^SIZE\s*/, ""), w = s.split(/[\s/(]/)[0];
+  const li = LETTER.indexOf(w === "XXXL" ? "3XL" : w === "2XL" ? "XXL" : w);
+  if (li >= 0) return [0, li, s];
+  const n = parseFloat((s.match(/\d+(\.\d+)?/) || [])[0]);
+  return isNaN(n) ? [2, 0, s || "~"] : [1, n, s];
+}
+const cmpKey = (a, b) => { for (let i = 0; i < a.length; i++) { if (a[i] < b[i]) return -1; if (a[i] > b[i]) return 1; } return 0; };
+const interest = it => (it.listings || []).reduce((a, l) => a + (num(l.views) || 0) + (num(l.likes) || 0), 0);
+function sortItems(list, how) {
+  const p = i => num(i.price), by = {
+    new: (a, b) => (b.n || 0) - (a.n || 0), old: (a, b) => (a.n || 0) - (b.n || 0),
+    plo: (a, b) => (p(a) ?? 1e9) - (p(b) ?? 1e9), phi: (a, b) => (p(b) ?? -1) - (p(a) ?? -1),
+    size: (a, b) => cmpKey(sizeKey(a.size), sizeKey(b.size)),
+    type: (a, b) => normType(a.cat).localeCompare(normType(b.cat)) || (a.n - b.n),
+    brand: (a, b) => (a.brand || "~").toLowerCase().localeCompare((b.brand || "~").toLowerCase()) || (a.n - b.n),
+    hot: (a, b) => interest(b) - interest(a)};
+  return [...list].sort(by[how] || by.new);
+}
+let sortBy = localStorage.getItem("rail.sort") || "new", typeF = localStorage.getItem("rail.type") || "";
+function renderControls() {
+  const types = [...new Map(items.filter(i => i.cat && i.cat.trim()).map(i => [normType(i.cat), i.cat.trim()])).entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  if (typeF && !types.some(([k]) => k === typeF)) typeF = "";
+  $("#sort").innerHTML = SORTS.map(([k, l]) => `<option value="${k}"${k === sortBy ? " selected" : ""}>${l}</option>`).join("");
+  $("#type").innerHTML = `<option value="">All types</option>` + types.map(([k, l]) => `<option value="${esc(k)}"${k === typeF ? " selected" : ""}>${esc(l)}</option>`).join("");
+}
+
+function card(i) {
+  const ph = T.urls[(i.photos || [])[i.cover || 0]], w = where(i), ms = i.sold_on ? "" : T.msgSummary(i.messages || []);
+  return `<div class="tag${pre(i) ? " pre" : ""}${i.sold_on ? " sold" : ""}" tabindex="0" role="button" data-id="${esc(i.id)}">
       <div class="ph" style="${ph ? `background-image:url('${esc(ph)}')` : ""}">${ph ? "" : "No photo yet"}</div>
-      ${num(i.price) ? `<span class="price">${esc(money(num(i.price)))}</span>` : ""}
-      ${T.msgSummary(i.messages || []) ? `<span class="badge">${esc(T.msgSummary(i.messages || []))}</span>` : ""}
+      ${num(i.price) ? `<span class="price">${esc(money(num(i.sold_price) || num(i.price)))}</span>` : ""}
+      ${ms ? `<span class="badge">${esc(ms)}</span>` : ""}
       ${i.sold_on ? `<div class="soldmark">SOLD</div>` : ""}
       <h3>${esc(i.title || i.user_note || [i.brand, i.cat].filter(Boolean).join(" ") || "New upload")}</h3>
       <div class="meta">#${esc(i.n ?? "?")}${i.size ? " · Size " + esc(i.size) : ""}${i.auto_post && pre(i) ? " · post without asking" : ""}</div>
       <div class="where ${w.cls}">${esc(w.text)}</div>
       ${pre(i) ? "" : `<div class="pills">${P.map(([k, l]) => { const s = st(i, k); return `<span class="pill ${s}" title="${l}: ${esc(SLABEL[s])}">${l}</span>`; }).join("")}</div>`}
     </div>`;
-  }).join("");
 }
-const renderAll = () => { renderStats(); renderBanner(); renderBar(); renderGrid(); };
+function renderGrid() {
+  const q = $("#q").value.trim().toLowerCase();
+  const list = sortItems(items.filter(i => inGroup(i, filter) && (!typeF || normType(i.cat) === typeF)
+    && (!q || [i.title, i.brand, i.cat, i.size, i.colour, i.user_note].join(" ").toLowerCase().includes(q))), sortBy);
+  $("#soldSec").innerHTML = "";
+  if (!items.length) {
+    $("#grid").innerHTML = `<div class="empty" style="grid-column:1/-1"><h2>Nothing on the rail yet</h2><p><a href="upload.html">Upload your first item</a>. If you expected items here, your login email may not be in <code>allowed_users</code>.</p></div>`;
+    return;
+  }
+  // Sold items live in their own section at the bottom, except when you're looking at the Sold or Needs action chips.
+  const split = filter !== "sold" && filter !== "action";
+  const main = split ? list.filter(i => !i.sold_on) : list, sold = split ? list.filter(i => i.sold_on) : [];
+  $("#grid").innerHTML = main.length ? main.map(card).join("")
+    : `<div class="empty" style="grid-column:1/-1">${sold.length ? "Everything here has sold – see below." : "Nothing matches that filter."}</div>`;
+  if (sold.length) {
+    const earned = sold.reduce((a, i) => a + (num(i.sold_price) || 0), 0);
+    $("#soldSec").innerHTML = `<details class="sold-sec"${localStorage.getItem("rail.soldOpen") === "0" ? "" : " open"}>
+      <summary><h2>Sold <small>${sold.length} · ${esc(money(earned))} earned</small></h2></summary>
+      <div class="grid">${sold.map(card).join("")}</div></details>`;
+  }
+}
+const renderAll = () => { renderStats(); renderBanner(); renderBar(); renderControls(); renderGrid(); };
 
 async function load() {
   const {data, error} = await T.sb.from("items").select("*, listings(*), messages(*)").neq("stage", "discarded").order("n");
@@ -200,9 +244,14 @@ function wire() {
   $("#bar").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) { filter = b.dataset.f; renderBar(); renderGrid(); } });
   $("#banner").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) setFilter(b.dataset.f); });
   $("#q").addEventListener("input", renderGrid);
+  $("#sort").addEventListener("change", e => { sortBy = e.target.value; localStorage.setItem("rail.sort", sortBy); renderGrid(); });
+  $("#type").addEventListener("change", e => { typeF = e.target.value; localStorage.setItem("rail.type", typeF); renderGrid(); });
+  $("#soldSec").addEventListener("toggle", e => { if (e.target.matches(".sold-sec")) localStorage.setItem("rail.soldOpen", e.target.open ? "1" : "0"); }, true);
   const pick = e => { const t = e.target.closest(".tag"); if (t) { const it = items.find(i => i.id === t.dataset.id); if (it) openItem(it); } };
-  $("#grid").addEventListener("click", pick);
-  $("#grid").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(e); } });
+  ["#grid", "#soldSec"].forEach(id => {
+    $(id).addEventListener("click", pick);
+    $(id).addEventListener("keydown", e => { if (e.target.closest(".tag") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pick(e); } });
+  });
   $("#scrim").addEventListener("click", closeSheet); $("#close").addEventListener("click", closeSheet);
   document.addEventListener("keydown", e => { if (e.key === "Escape" && cur) closeSheet(); });
   $("#f").addEventListener("submit", e => e.preventDefault());
