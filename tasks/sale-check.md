@@ -1,4 +1,6 @@
-# Sale check (hourly)
+# Sale check (on request, plus one evening safety-net run)
+
+The user usually gets a sale notification on their phone first, then asks for a check: "check for sales" or `/sold`.
 
 The desktop app's scheduled task `resale-sale-check` runs these same steps, from ~/.claude/scheduled-tasks/resale-sale-check/SKILL.md (keep the two in step).
 

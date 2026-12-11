@@ -1,0 +1,18 @@
+# Depop
+
+**Start:** https://www.depop.com/products/create/
+
+**Fields, in order:**
+1. **Photos:** `file_upload` all garment photos (never the TAG photo).
+2. **Description:** if the form has no title field, make the title the first line of the description. (Once you know, replace this note with the real answer.) Add 3–5 hashtags at the end, from `tags`.
+3. **Category:** clear the box and pick from the full list, e.g. MEN › T-SHIRTS, or MEN › COATS AND JACKETS › Jackets. The category search is unreliable.
+4. **Brand:** use `form_input` on the combobox ref. If you must type, send one key per call. If the brand isn't listed, choose "Other" and keep the brand in the description. (Nautica *is* listed.)
+5. Size, condition, colour, then **price** (A$, same as the other apps unless the listing has a per-app price).
+6. **Shipping:** postage only, as already set in the account.
+7. Read back, take one screenshot, **Post**. The success URL is `/products/create/success/?productId=…`.
+
+**Live URL for `set-listing`:** open the product from the success page and use `https://www.depop.com/products/<slug>/`.
+
+**Traps:**
+- Typing into the comboboxes drops letters. Use `form_input`.
+- Depop's price suggestion runs low. Ignore it; the price was set at drafting.

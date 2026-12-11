@@ -1,6 +1,10 @@
 # Sync stats and messages (read-only)
 
-Run from `~/Desktop/Declutter/tracker` after process-queue, or when asked to "sync stats".
+Run from `~/Desktop/Declutter/tracker` after process-queue, or when asked to "sync stats" or `/sync`.
+
+**How much to do:**
+- **Stats (step 2)** run **once a day**: on the first scheduled run after 8am, or whenever the user asks. To check, run `python3 tools/sb.py last-run sync-stats "Stats:"`. If it starts with `today` and the user didn't ask, skip step 2. When step 2 does run, start the run-end summary with `Stats: N items updated.`
+- **Messages (step 3)** run every time, cheaply. Open each app's inbox list once and read the unread markers and previews from the page text. Only open a conversation if it's new or changed since the last sync.
 This is **read-only on every platform**:
 - Never reply to, like or offer to anyone.
 - Never click links or attachments buyers send. The Vinted user jasmine.baker is a known scammer.

@@ -17,6 +17,7 @@ Commands:
   sb.py add-shipment <item-id> fb <buyer-name> --pickup "<when/where>"   pickup order
   sb.py run-start <process-queue|sync-stats|sale-check>   prints run id (call at start)
   sb.py run-end <run-id> "<one-line summary>"             call at the end
+  sb.py last-run <kind> [text]                 latest finished run (whose summary contains text); "today …" if today
   sb.py delete-item <item-id>
   sb.py queue                                  items uploaded (to draft) or approved (to post)
   sb.py fetch-photos <item-id> <dir>           download photos (+ TAG-not-for-listing.jpg)
@@ -33,7 +34,7 @@ ITEM FORMAT (JSON) – same field names as the old claude.ai tracker:
    "plat": {"depop": {"s": "live", "url": "..."}, ...}}
   Old status words are accepted (todo, remove, ended) and converted.
 """
-import hashlib, json, os, sys, urllib.error, urllib.parse, urllib.request
+import hashlib, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 from datetime import date, datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -227,6 +228,14 @@ def main(a):
     elif c == "run-end":
         rest("PATCH", "runs", "?id=eq." + q(a[1]), {"finished_at": datetime.now(timezone.utc).isoformat(),
                                                    "summary": a[2] if len(a) > 2 else ""}); print("ok")
+    elif c == "last-run":
+        # Latest finished run of a kind (optionally whose summary contains some text), in local time.
+        qs = "?select=started_at,summary&kind=eq.%s&finished_at=not.is.null&order=started_at.desc&limit=1" % q(a[1])
+        if len(a) > 2: qs += "&summary=ilike.*%s*" % q(a[2])
+        r = rest("GET", "runs", qs)
+        if not r: print("none"); return
+        t = datetime.fromisoformat(re.sub(r"\.\d+", "", r[0]["started_at"]).replace("Z", "+00:00")).astimezone()
+        print(("today " if t.date() == datetime.now().astimezone().date() else "") + t.strftime("%Y-%m-%d %H:%M"), "|", r[0]["summary"] or "")
     elif c == "queue":
         rows = rest("GET", "items", "?select=id,n,stage,auto_post,user_note,claude_note,photos,tag_photo,title"
                     "&stage=in.(uploaded,approved)&order=n")

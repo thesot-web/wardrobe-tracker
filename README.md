@@ -36,3 +36,15 @@ python3 tools/sb.py mark-sold <id> ebay 45
 python3 tools/sb.py set-stats <id> depop views=40 likes=6
 python3 tools/sb.py add-message <id> vinted <buyer> <thread-url> "snippet"
 ```
+
+## Running jobs cheaply
+
+One job = one new chat. Type the command, and Claude reads its brief from `tasks/`:
+
+| Command | What it does | Brief |
+|---|---|---|
+| `/list` | draft uploaded items, post approved ones | `tasks/process-queue.md` + `tasks/platforms/*.md` |
+| `/sold` | check Gmail for sales, record them | `tasks/sale-check.md` |
+| `/sync` | refresh stats and buyer messages (read-only) | `tasks/sync-stats.md` |
+
+The commands live in `~/.claude/commands/`. Posting recipes per app are in `tasks/platforms/`. Update them when a form changes.
