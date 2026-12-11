@@ -12,6 +12,7 @@ Commands:
   sb.py mark-sold <item-id> <platform> <price> [YYYY-MM-DD]
   sb.py set-stats <item-id> <platform> [views=N] [likes=N] [offers=N]
   sb.py add-message <item-id> <platform> <buyer> <thread-url> <snippet> [ISO-time] [new|read]
+        [--offer 35] [--from buyer|me] [--history '[{"from":"buyer","text":"..","at":"ISO"}, ...]']
   sb.py add-shipment <item-id> <platform> <buyer-name> <address> [label-url] [ship-by]
   sb.py add-shipment <item-id> fb <buyer-name> --pickup "<when/where>"   pickup order
   sb.py run-start <process-queue|sync-stats|sale-check>   prints run id (call at start)
@@ -160,6 +161,17 @@ def mark_sold(iid, platform, price, day=None):
             set_listing(iid, l["platform"], "take_down")
 
 
+def split_flags(a, names):
+    """Pull '--flag value' pairs out of argv; returns (positional, {flag: value})."""
+    pos, opt, i = [], {}, 0
+    while i < len(a):
+        if a[i] in names and i + 1 < len(a):
+            opt[a[i]] = a[i + 1]; i += 2
+        else:
+            pos.append(a[i]); i += 1
+    return pos, opt
+
+
 def main(a):
     if not a:
         print(__doc__); return
@@ -189,10 +201,16 @@ def main(a):
             k, v = kv.split("="); row[k] = int(v)
         rest("POST", "listings", "?on_conflict=item_id,platform", [row], "resolution=merge-duplicates,return=minimal"); print("ok")
     elif c == "add-message":
+        a, opt = split_flags(a, ("--offer", "--from", "--history"))
         row = {"item_id": a[1], "platform": a[2], "buyer": a[3], "thread_url": a[4], "snippet": a[5],
                "at": a[6] if len(a) > 6 and a[6] else datetime.now(timezone.utc).isoformat()}
         if len(a) > 7:  # "new" or "read"
             row["unread"] = a[7] == "new"
+        if "--offer" in opt: row["offer"] = num(opt["--offer"])
+        if "--from" in opt: row["last_from"] = opt["--from"]
+        if "--history" in opt:
+            h = json.loads(opt["--history"])[-6:]
+            row["history"] = [{"from": x.get("from"), "text": str(x.get("text", ""))[:200], "at": x.get("at")} for x in h]
         rest("POST", "messages", "?on_conflict=platform,thread_url", [row], "resolution=merge-duplicates,return=minimal"); print("ok")
     elif c == "add-shipment":
         if "--pickup" in a:  # add-shipment <id> fb "<buyer>" --pickup "<when/where note>"

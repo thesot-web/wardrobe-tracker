@@ -14,7 +14,6 @@ const STEP_OF = {uploaded: 1, draft: 2, approved: 3, posting: 3, listed: 4};
 let items = [], filter = "all", cur = null, photos = [], cover = 0;
 
 const st = (it, p) => ((it.listings || []).find(l => l.platform === p) || {}).status || "not_listed";
-const unread = it => (it.messages || []).filter(m => m.unread).length;
 const pre = it => ["uploaded", "draft", "approved", "posting"].includes(it.stage);
 function where(it) {
   if (pre(it)) return {cls: it.stage === "draft" ? "warn" : "none", text: STAGE_TEXT[it.stage]};
@@ -88,11 +87,11 @@ function renderGrid() {
   }
   if (!list.length) { $("#grid").innerHTML = `<div class="empty" style="grid-column:1/-1">Nothing matches that filter.</div>`; return; }
   $("#grid").innerHTML = list.map(i => {
-    const ph = T.urls[(i.photos || [])[i.cover || 0]], w = where(i), u = unread(i);
+    const ph = T.urls[(i.photos || [])[i.cover || 0]], w = where(i);
     return `<div class="tag${pre(i) ? " pre" : ""}" tabindex="0" role="button" data-id="${esc(i.id)}">
       <div class="ph" style="${ph ? `background-image:url('${esc(ph)}')` : ""}">${ph ? "" : "No photo yet"}</div>
       ${num(i.price) ? `<span class="price">${esc(money(num(i.price)))}</span>` : ""}
-      ${u ? `<span class="badge">${u} new message${u > 1 ? "s" : ""}</span>` : ""}
+      ${T.msgSummary(i.messages || []) ? `<span class="badge">${esc(T.msgSummary(i.messages || []))}</span>` : ""}
       ${i.sold_on ? `<div class="soldmark">SOLD</div>` : ""}
       <h3>${esc(i.title || i.user_note || [i.brand, i.cat].filter(Boolean).join(" ") || "New upload")}</h3>
       <div class="meta">#${esc(i.n ?? "?")}${i.size ? " · Size " + esc(i.size) : ""}${i.auto_post && pre(i) ? " · post without asking" : ""}</div>
@@ -110,6 +109,9 @@ async function load() {
   await Promise.all([T.sign(items.flatMap(i => i.photos || [])), T.runsReady]);
   $("#note").textContent = "";
   renderAll();
+  // index.html#<item-id> (e.g. from the Messages page) opens that item once.
+  const h = decodeURIComponent(location.hash.slice(1)), hit = h && items.find(i => i.id === h);
+  if (hit && !cur) { history.replaceState(null, "", location.pathname); openItem(hit); }
 }
 
 // ---------- item sheet ----------
@@ -132,12 +134,12 @@ function renderApps(it) {
   }).join("");
 }
 function renderMsgs(it) {
-  const ms = [...(it.messages || [])].sort((a, b) => new Date(b.at) - new Date(a.at));
-  $("#msgWrap").hidden = !ms.length;
-  $("#msgs").innerHTML = ms.map(m => { const link = safeUrl(m.thread_url);
-    return `<div class="msg${m.unread ? " unread" : ""}"><div><b>${esc(m.buyer || "Buyer")}</b> <small>on ${esc(NAME[m.platform] || m.platform)} · ${esc(ago(m.at))}${m.unread ? " · new" : ""}</small></div>
-      ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener" data-msg="${m.id}">Open in ${esc(NAME[m.platform] || "app")} ↗</a>` : "<span></span>"}
-      <p>${esc(m.snippet)}</p></div>`; }).join("");
+  const ms = it.messages || [], u = ms.filter(m => m.unread).length;
+  $("#msgWrap").hidden = pre(it) && !ms.length;
+  $("#msgHead").innerHTML = `Buyers <small>${ms.length ? `${ms.length} conversation${ms.length > 1 ? "s" : ""}` : ""}</small>`
+    + (u ? `<button class="ghost sm" data-readall="${esc(it.id)}">Mark all read</button>` : "");
+  $("#msgs").innerHTML = ms.length ? T.buyers(ms, it.price, it.id)
+    : `<p class="sub">No buyer messages yet. Claude collects them from each app when it checks in.</p>`;
 }
 function renderActs(it) {
   const b = (id, cls, txt) => `<button class="${cls}" id="${id}">${txt}</button>`;
@@ -214,7 +216,7 @@ function wire() {
   $("#reel").addEventListener("dragleave", () => $("#drop")?.classList.remove("over"));
   $("#reel").addEventListener("drop", e => { e.preventDefault(); addFiles([...e.dataTransfer.files]); });
   $("#file").addEventListener("change", e => { addFiles([...e.target.files]); e.target.value = ""; });
-  $("#msgs").addEventListener("click", e => { const a = e.target.closest("[data-msg]"); if (a) T.sb.from("messages").update({unread: false}).eq("id", +a.dataset.msg).then(() => { load(); T.badges(); }); });
+  T.wireBuyers($("#msgWrap"), () => { $("#msgHead [data-readall]")?.remove(); load(); });
   // Marketplace sales default to pickup; everything else to post.
   const howSync = () => { const pick = document.querySelector('input[name="how"]:checked')?.value === "pickup"; $("#pickNote").hidden = !pick; };
   const howDefault = () => { const v = $("#sOn").value === "fb" ? "pickup" : "post"; document.querySelector(`input[name="how"][value="${v}"]`).checked = true; howSync(); };

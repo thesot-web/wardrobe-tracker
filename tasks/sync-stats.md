@@ -20,7 +20,15 @@ This is **read-only on every platform**:
 
 3. **Messages.** Open each app's inbox. For each conversation:
    - **Match it to an item** using the listing it's about. If it can't be matched clearly, skip it.
-   - **Record it:** `python3 tools/sb.py add-message <id> <app> "<buyer>" "<thread url>" "<last message, ≤200 chars>" "<ISO time>" new|read`. Re-adding the same thread updates it.
+   - **Record it:**
+     ```
+     python3 tools/sb.py add-message <id> <app> "<buyer>" "<thread url>" "<last message, ≤200 chars>" "<ISO time>" new|read \
+       --from buyer|me [--offer N] --history '[{"from":"buyer","text":"…","at":"ISO"}, …]'
+     ```
+     Re-adding the same thread updates it.
+   - **`--history`:** the last 5 lines of the conversation, oldest first. Text only, ≤200 chars each. `from` is `buyer`, or `me` for the user's replies. Never include links buyers sent; write "[link]" instead.
+   - **`--from`:** who sent the last message. `buyer` shows "Waiting on you" on the site.
+   - **`--offer`:** the latest amount the buyer offered (A$). Use app offers (Vinted, eBay, Depop) and amounts typed in chat ("would you take 30?"). Leave it out if there isn't one.
    - **Thread URL:** use the app's own conversation URL (https only), so the site's "Open in …" button lands in that thread.
    - **New or read:** pass `new` only if the last message is from the buyer and newer than the last sync. Otherwise pass `read`.
 

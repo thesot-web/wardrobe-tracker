@@ -37,6 +37,64 @@ T.upload = async (path, file) => {
   return path;
 };
 
+// ---------- Buyers: per-app tabs, one drop-down per buyer (item sheet + Messages page) ----------
+const byTime = (a, b) => new Date(b.at || 0) - new Date(a.at || 0);
+T.waiting = m => m.last_from === "buyer";
+T.offerText = (m, price) => {
+  const o = T.num(m.offer), p = T.num(price);
+  if (!o) return "";
+  return "Offer " + T.money(o) + (p ? ` · ${Math.round(o / p * 100)}% of ${T.money(p)}` : "");
+};
+// Short summary for cards: "2 new · offer A$35"
+T.bestOffer = ms => Math.max(0, ...ms.map(m => T.num(m.offer) || 0)) || null;
+T.msgSummary = ms => {
+  const n = ms.filter(m => m.unread).length, o = T.bestOffer(ms);
+  return [n ? `${n} new` : "", o ? "offer " + T.money(o) : ""].filter(Boolean).join(" · ");
+};
+T.buyers = (ms, price, uid) => {
+  const by = Object.fromEntries(P.map(([k]) => [k, []]));
+  ms.forEach(m => (by[m.platform] = by[m.platform] || []).push(m));
+  const keys = Object.keys(by);
+  keys.forEach(k => by[k].sort(byTime));
+  const tab = keys.find(k => by[k].some(m => m.unread)) || keys.reduce((a, k) => by[k].length > by[a].length ? k : a, keys[0]);
+  const line = h => `<div class="line ${h.from === "me" ? "me" : "them"}"><span>${T.esc(h.text)}</span>${h.at ? `<small>${T.esc(T.ago(h.at))}</small>` : ""}</div>`;
+  const row = m => {
+    const link = T.safeUrl(m.thread_url), app = T.NAME[m.platform] || m.platform, off = T.offerText(m, price);
+    const hist = Array.isArray(m.history) && m.history.length ? m.history : [{from: m.last_from || "buyer", text: m.snippet, at: m.at}];
+    return `<details class="buyer${m.unread ? " unread" : ""}"><summary>
+        <div class="who-line"><b>${T.esc(m.buyer || "Buyer")}</b>${m.unread ? `<span class="flag new">NEW</span>` : ""}${T.waiting(m) ? `<span class="flag wait">Waiting on you</span>` : ""}${off ? `<span class="flag offer">${T.esc(off)}</span>` : ""}<small>${T.esc(T.ago(m.at))}</small></div>
+        <p class="last">${T.esc(m.snippet || "")}</p></summary>
+      <div class="hist">${hist.map(line).join("")}</div>
+      <div class="acts-row">${link ? `<a class="btn pri sm" href="${T.esc(link)}" target="_blank" rel="noopener" data-read="${m.id}">Open thread in ${T.esc(app)} ↗</a>` : `<small class="nolink">No direct link – open ${T.esc(app)} › Messages</small>`}
+        ${m.unread ? `<button class="ghost sm" data-read="${m.id}">Mark read</button>` : ""}</div></details>`;
+  };
+  return `<div class="buyers" data-uid="${T.esc(uid || "")}"><div class="tabs" role="tablist">${keys.map(k => {
+      const n = by[k].length, u = by[k].filter(m => m.unread).length;
+      return `<button role="tab" class="tab" data-tab="${k}" aria-selected="${k === tab}">${T.esc(T.NAME[k] || k)} <small>${n}</small>${u ? `<i class="dot" title="${u} new"></i>` : ""}</button>`; }).join("")}</div>
+    ${keys.map(k => `<div class="panel" data-panel="${k}"${k === tab ? "" : " hidden"}>${by[k].length ? by[k].map(row).join("") : `<p class="sub">No messages on ${T.esc(T.NAME[k] || k)} yet.</p>`}</div>`).join("")}</div>`;
+};
+// One delegated handler per container: tab switching, mark read (single / all for an item).
+T.wireBuyers = (root, after) => root.addEventListener("click", e => {
+  const tb = e.target.closest("[data-tab]");
+  if (tb) { const box = tb.closest(".buyers");
+    box.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", b === tb));
+    box.querySelectorAll("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== tb.dataset.tab); return; }
+  const r = e.target.closest("[data-read]"), all = e.target.closest("[data-readall]");
+  let q = r ? T.sb.from("messages").update({unread: false}).eq("id", +r.dataset.read)
+        : all ? T.sb.from("messages").update({unread: false}).eq("item_id", all.dataset.readall).eq("unread", true) : null;
+  if (!q) return;
+  if (all) e.preventDefault();
+  // Update in place so open drop-downs and the chosen tab stay as they are.
+  const rows = r ? [r.closest(".buyer")] : [...root.querySelectorAll(`.buyers[data-uid="${CSS.escape(all.dataset.readall)}"] .buyer.unread`)];
+  q.then(({error}) => {
+    if (error) { T.toast("Couldn't mark read: " + error.message); return; }
+    rows.forEach(d => { if (!d) return; d.classList.remove("unread"); d.querySelector(".flag.new")?.remove(); d.querySelector("button[data-read]")?.remove(); });
+    root.querySelectorAll(".buyers").forEach(b => b.querySelectorAll("[data-tab]").forEach(t => {
+      if (!b.querySelector(`[data-panel="${t.dataset.tab}"] .buyer.unread`)) t.querySelector(".dot")?.remove(); }));
+    T.badges(); after && after(r ? {id: +r.dataset.read} : {item: all.dataset.readall});
+  });
+});
+
 // ---------- nav ----------
 const PAGES = [["index.html","Rail"],["upload.html","+ Upload"],["shipping.html","Ship & pickups","ship"],["messages.html","Messages","msg"]];
 function nav() {

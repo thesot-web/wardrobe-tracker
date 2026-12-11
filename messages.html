@@ -12,7 +12,7 @@
 <body>
 <main class="band" data-page hidden><div class="wrap narrow">
   <h1>Messages</h1>
-  <p class="sub">Buyer messages from every app, collected when Claude checks in. Reply in the app itself – tap “Open in …”.</p>
+  <p class="sub">Every buyer, grouped by item and app. Claude collects these when it checks in. Reply in the app itself – open a buyer and tap “Open thread”.</p>
   <div class="bar" id="bar"></div>
   <div class="list" id="list"><p class="sub">Loading…</p></div>
 </div></main>
@@ -22,35 +22,45 @@
 <script src="common.js"></script>
 <script>
 (() => {
-const {$, esc, ago, safeUrl, NAME} = T;
-let all = [], only = "unread";
+const {$, esc} = T;
+let groups = [], only = "unread";
+const F = [["unread", "Unread", g => g.ms.some(m => m.unread)], ["waiting", "Waiting on you", g => g.ms.some(T.waiting)], ["all", "All", () => true]];
 async function load() {
-  const {data, error} = await T.sb.from("messages").select("*, items(n,title,photos,cover)").order("at", {ascending: false});
+  const {data, error} = await T.sb.from("messages").select("*, items(id,n,title,price,photos,cover,sold_on)").order("at", {ascending: false});
   if (error) { $("#list").innerHTML = `<p class="sub">Couldn't load: ${esc(error.message)}</p>`; return; }
-  all = data || [];
-  await T.sign(all.map(m => m.items && (m.items.photos || [])[m.items.cover || 0]));
+  const by = new Map();
+  (data || []).forEach(m => { const k = m.item_id || "?"; if (!by.has(k)) by.set(k, {it: m.items || {}, ms: []}); by.get(k).ms.push(m); });
+  // Items with new messages first, then most recent activity.
+  groups = [...by.values()].sort((a, b) => (b.ms.some(m => m.unread) - a.ms.some(m => m.unread)) || (new Date(b.ms[0].at || 0) - new Date(a.ms[0].at || 0)));
+  await T.sign(groups.map(g => (g.it.photos || [])[g.it.cover || 0]));
   render();
 }
+function renderBar() {
+  $("#bar").innerHTML = F.map(([k, l, f]) => `<button class="chip" data-f="${k}" aria-pressed="${only === k}">${l}<small>${groups.filter(f).length}</small></button>`).join("");
+}
 function render() {
-  const u = all.filter(m => m.unread).length;
-  if (only === "unread" && !u) only = "all";
-  $("#bar").innerHTML = [["unread", "Unread", u], ["all", "All", all.length]].map(([k, l, c]) =>
-    `<button class="chip" data-f="${k}" aria-pressed="${only === k}">${l}<small>${c}</small></button>`).join("");
-  const list = all.filter(m => only === "all" || m.unread);
-  if (!list.length) { $("#list").innerHTML = `<div class="empty"><h2>No messages yet</h2><p>When Claude checks the apps, buyer messages show up here, linked to the right item.</p></div>`; return; }
-  $("#list").innerHTML = list.map(m => { const it = m.items || {}, ph = T.urls[(it.photos || [])[it.cover || 0]], link = safeUrl(m.thread_url);
-    return `<div class="row-card${m.unread ? " unread" : ""}">
-      <div class="mini" style="${ph ? `background-image:url('${esc(ph)}')` : ""}"></div>
-      <div class="body"><div><b>${esc(m.buyer || "Buyer")}</b> <small>on ${esc(NAME[m.platform] || m.platform)} · ${esc(ago(m.at))}${m.unread ? " · new" : ""}</small></div>
-        <div class="meta">#${esc(it.n ?? "?")} ${esc(it.title || "")}</div>
-        <p>${esc(m.snippet)}</p>
-        <div class="acts-row">${link ? `<a class="btn pri sm" href="${esc(link)}" target="_blank" rel="noopener" data-read="${m.id}">Open in ${esc(NAME[m.platform] || "app")} ↗</a>` : ""}
-          ${m.unread ? `<button class="ghost sm" data-read="${m.id}">Mark read</button>` : ""}</div></div></div>`; }).join("");
+  if (only !== "all" && !groups.some(F.find(f => f[0] === only)[2])) only = F.find(f => groups.some(f[2]))?.[0] || "all";
+  renderBar();
+  const list = groups.filter(F.find(f => f[0] === only)[2]);
+  if (!groups.length) { $("#list").innerHTML = `<div class="empty"><h2>No messages yet</h2><p>When Claude checks the apps, buyer messages show up here, grouped by item and app.</p></div>`; return; }
+  $("#list").innerHTML = list.map((g, n) => { const it = g.it, ph = T.urls[(it.photos || [])[it.cover || 0]], u = g.ms.filter(m => m.unread).length;
+    const apps = [...new Set(g.ms.map(m => T.NAME[m.platform] || m.platform))].join(", ");
+    return `<details class="item-msgs${u ? " unread" : ""}"${n === 0 || u ? " open" : ""}><summary>
+        <div class="mini" style="${ph ? `background-image:url('${esc(ph)}')` : ""}"></div>
+        <div class="body"><b>#${esc(it.n ?? "?")} ${esc(it.title || "Item")}</b>${it.sold_on ? ` <span class="flag">SOLD</span>` : ""}
+          <div class="meta">${g.ms.length} buyer${g.ms.length > 1 ? "s" : ""}${u ? ` · <b>${u} new</b>` : ""} · ${esc(apps)}</div>
+          ${T.bestOffer(g.ms) ? `<div class="meta">Best offer ${esc(T.money(T.bestOffer(g.ms)))}${T.num(it.price) ? " · asking " + esc(T.money(T.num(it.price))) : ""}</div>` : ""}
+          <div class="acts-row"><a class="ghost sm btn" href="index.html#${esc(it.id || "")}">Open item</a>${u ? `<button class="ghost sm" data-readall="${esc(it.id)}">Mark all read</button>` : ""}</div></div>
+      </summary>${T.buyers(g.ms, it.price, it.id)}</details>`; }).join("");
 }
 T.boot(() => {
   $("#bar").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) { only = b.dataset.f; render(); } });
-  $("#list").addEventListener("click", e => { const b = e.target.closest("[data-read]"); if (!b) return;
-    T.sb.from("messages").update({unread: false}).eq("id", +b.dataset.read).then(() => { load(); T.badges(); }); });
+  // Mark read in memory only (the view updates itself), so open drop-downs stay open; counts refresh.
+  T.wireBuyers($("#list"), ({id, item}) => {
+    groups.forEach(g => g.ms.forEach(m => { if (m.id === id || (item && m.item_id === item)) m.unread = false; }));
+    if (item) $("#list").querySelector(`[data-readall="${CSS.escape(item)}"]`)?.remove();
+    renderBar();
+  });
   load();
 });
 })();
