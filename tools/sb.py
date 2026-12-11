@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Claude's helper for the Wardrobe tracker database (Supabase). Standard library only.
+
+Reads SUPABASE_URL and SUPABASE_SERVICE_KEY from ../.env (never commit that file).
+
+Commands:
+  sb.py check                                  connection + table counts
+  sb.py list                                   one line per item
+  sb.py get <item-id>                          full item JSON with listings
+  sb.py upsert-item <file.json | ->            create/update an item (see ITEM FORMAT)
+  sb.py set-listing <item-id> <platform> <status> [url] [price]
+  sb.py mark-sold <item-id> <platform> <price> [YYYY-MM-DD]
+  sb.py set-stats <item-id> <platform> [views=N] [likes=N] [offers=N]
+  sb.py add-message <item-id> <platform> <buyer> <thread-url> <snippet> [ISO-time]
+  sb.py add-shipment <item-id> <platform> <buyer-name> <address> [label-url] [ship-by]
+  sb.py delete-item <item-id>
+
+ITEM FORMAT (JSON) – same field names as the old claude.ai tracker:
+  {"id","n","brand","cat","size","cond","colour","material","meas","title","desc","tags",
+   "price","floor","priceNote","notes","cover",
+   "photos": ["/abs/path/01.jpg", ...]  <- local files are uploaded; strings that are
+                                           already storage paths ("<id>/..") are kept,
+   "plat": {"depop": {"s": "live", "url": "..."}, ...}}
+  Old status words are accepted (todo, remove, ended) and converted.
+"""
+import hashlib, json, os, sys, urllib.error, urllib.parse, urllib.request
+from datetime import date, datetime, timezone
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ENV = os.path.join(HERE, "..", ".env")
+PLATFORMS = ("depop", "vinted", "fb", "ebay")
+STATUS_MAP = {"todo": "not_listed", "remove": "take_down", "ended": "removed"}
+STATUSES = ("not_listed", "draft", "live", "sold", "take_down", "removed")
+# input field -> column
+COLS = {k: k for k in ("n", "brand", "cat", "size", "cond", "colour", "material", "meas",
+                       "title", "tags", "price", "floor", "notes", "cover", "description", "price_note")}
+COLS.update({"desc": "description", "priceNote": "price_note"})
+
+
+def _env():
+    cfg = {}
+    if os.path.exists(ENV):
+        for line in open(ENV):
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                cfg[k.strip()] = v.strip().strip('"').strip("'")
+    cfg.update({k: v for k, v in os.environ.items() if k.startswith("SUPABASE_")})
+    if not cfg.get("SUPABASE_URL") or not cfg.get("SUPABASE_SERVICE_KEY"):
+        sys.exit("Missing SUPABASE_URL / SUPABASE_SERVICE_KEY in tracker/.env")
+    return cfg["SUPABASE_URL"].rstrip("/"), cfg["SUPABASE_SERVICE_KEY"]
+
+
+URL, KEY = None, None
+
+
+def req(method, path, body=None, headers=None, raw=None, ctype="application/json"):
+    global URL, KEY
+    if URL is None:
+        URL, KEY = _env()
+    h = {"apikey": KEY}
+    if KEY.startswith("eyJ"):  # legacy service_role JWT; new sb_secret_ keys go in apikey only
+        h["Authorization"] = "Bearer " + KEY
+    data = None
+    if raw is not None:
+        data, h["Content-Type"] = raw, ctype
+    elif body is not None:
+        data, h["Content-Type"] = json.dumps(body).encode(), "application/json"
+    h.update(headers or {})
+    r = urllib.request.Request(URL + path, data=data, method=method, headers=h)
+    try:
+        with urllib.request.urlopen(r, timeout=60) as resp:
+            txt = resp.read().decode()
+            return json.loads(txt) if txt.strip() else None
+    except urllib.error.HTTPError as e:
+        sys.exit("%s %s -> %s %s" % (method, path, e.code, e.read().decode()[:500]))
+
+
+def rest(method, table, query="", body=None, prefer=None):
+    hdr = {"Prefer": prefer} if prefer else {}
+    return req(method, "/rest/v1/%s%s" % (table, query), body, hdr)
+
+
+def q(v):
+    return urllib.parse.quote(str(v), safe="")
+
+
+def num(v):
+    try:
+        return float(str(v).replace("$", "").strip()) if str(v).strip() else None
+    except ValueError:
+        return None
+
+
+def upload_photo(item_id, path, idx):
+    blob = open(path, "rb").read()
+    key = "%s/%02d-%s.jpg" % (item_id, idx + 1, hashlib.sha256(blob).hexdigest()[:10])
+    req("POST", "/storage/v1/object/photos/" + key, raw=blob, ctype="image/jpeg",
+        headers={"x-upsert": "true"})
+    return key
+
+
+def upsert_item(it):
+    iid = it["id"]
+    photos = []
+    for i, p in enumerate(it.get("photos") or []):
+        photos.append(upload_photo(iid, p, i) if os.path.isfile(p) else p)
+    # Only fields present in the input are written, so partial updates are safe.
+    row = {"id": iid, "updated_at": datetime.now(timezone.utc).isoformat()}
+    for src, col in COLS.items():
+        if src in it:
+            v = it[src]
+            row[col] = num(v) if col in ("price", "floor") else int(v or 0) if col == "cover" else v
+    if "photos" in it:
+        row["photos"] = photos
+    rest("POST", "items", "?on_conflict=id", [row], "resolution=merge-duplicates,return=minimal")
+    for p, v in (it.get("plat") or {}).items():
+        set_listing(iid, p, v.get("s", "not_listed"), v.get("url"), v.get("price"))
+    return iid
+
+
+def set_listing(iid, platform, status, url=None, price=None):
+    if platform not in PLATFORMS:
+        sys.exit("platform must be one of %s" % (PLATFORMS,))
+    status = STATUS_MAP.get(status, status)
+    if status not in STATUSES:
+        sys.exit("status must be one of %s" % (STATUSES,))
+    row = {"item_id": iid, "platform": platform, "status": status}
+    if url is not None:
+        row["url"] = url
+    if price not in (None, ""):
+        row["price"] = num(price)
+    rest("POST", "listings", "?on_conflict=item_id,platform", [row],
+         "resolution=merge-duplicates,return=minimal")
+
+
+def mark_sold(iid, platform, price, day=None):
+    rest("PATCH", "items", "?id=eq." + q(iid),
+         {"sold_on": platform, "sold_price": num(price), "sold_date": day or date.today().isoformat()})
+    for l in rest("GET", "listings", "?item_id=eq." + q(iid)) or []:
+        if l["platform"] == platform:
+            set_listing(iid, platform, "sold")
+        elif l["status"] in ("live", "draft"):
+            set_listing(iid, l["platform"], "take_down")
+
+
+def main(a):
+    if not a:
+        print(__doc__); return
+    c = a[0]
+    if c == "check":
+        for t in ("items", "listings", "messages", "shipments"):
+            print(t, len(rest("GET", t, "?select=*") or []))
+    elif c == "list":
+        rows = rest("GET", "items", "?select=id,n,title,price,sold_on,listings(platform,status)&order=n")
+        for r in rows:
+            st = " ".join("%s:%s" % (l["platform"], l["status"]) for l in r["listings"])
+            print("#%s %-34s $%s %s%s" % (r["n"], r["id"], r["price"], st,
+                                          "  SOLD on " + r["sold_on"] if r["sold_on"] else ""))
+    elif c == "get":
+        print(json.dumps(rest("GET", "items", "?select=*,listings(*),messages(*),shipments(*)&id=eq." + q(a[1])),
+                         indent=1, ensure_ascii=False))
+    elif c == "upsert-item":
+        src = sys.stdin if a[1] == "-" else open(a[1])
+        print("saved", upsert_item(json.load(src)))
+    elif c == "set-listing":
+        set_listing(a[1], a[2], a[3], a[4] if len(a) > 4 else None, a[5] if len(a) > 5 else None); print("ok")
+    elif c == "mark-sold":
+        mark_sold(a[1], a[2], a[3], a[4] if len(a) > 4 else None); print("ok")
+    elif c == "set-stats":
+        row = {"item_id": a[1], "platform": a[2], "checked_at": datetime.now(timezone.utc).isoformat()}
+        for kv in a[3:]:
+            k, v = kv.split("="); row[k] = int(v)
+        rest("POST", "listings", "?on_conflict=item_id,platform", [row], "resolution=merge-duplicates,return=minimal"); print("ok")
+    elif c == "add-message":
+        row = {"item_id": a[1], "platform": a[2], "buyer": a[3], "thread_url": a[4], "snippet": a[5],
+               "at": a[6] if len(a) > 6 else datetime.now(timezone.utc).isoformat()}
+        rest("POST", "messages", "?on_conflict=platform,thread_url", [row], "resolution=merge-duplicates,return=minimal"); print("ok")
+    elif c == "add-shipment":
+        row = {"item_id": a[1], "platform": a[2], "buyer_name": a[3], "address": a[4]}
+        if len(a) > 5 and a[5]: row.update(label_url=a[5], status="label_ready")
+        if len(a) > 6: row["ship_by"] = a[6]
+        rest("POST", "shipments", "", [row], "return=minimal"); print("ok")
+    elif c == "delete-item":
+        rest("DELETE", "items", "?id=eq." + q(a[1])); print("deleted")
+    else:
+        sys.exit("unknown command; run without args for help")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

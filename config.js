@@ -1,0 +1,7 @@
+// Public settings for the site. The anon/publishable key is safe to publish:
+// Row Level Security in supabase/schema.sql keeps the data private.
+// NEVER put the service-role / secret key here – that one lives only in .env.
+window.TRACKER_CONFIG = {
+  url: "https://rvrgdvngawyyidgsnutk.supabase.co",      // e.g. https://abcd1234.supabase.co
+  anonKey: "sb_publishable_oC28YOMQU53vAJlBuuYPPg_22yxv60G"   // Project Settings → API Keys → publishable (or "anon public") key
+};

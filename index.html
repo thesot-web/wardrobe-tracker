@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Wardrobe Clear-out</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<section id="loginView" hidden>
+  <div class="login">
+    <h2>Wardrobe clear-out</h2>
+    <p>Sign in with your email. We'll send you a link – tap it on this device.</p>
+    <form id="loginForm" style="display:block">
+      <input id="email" type="email" autocomplete="email" required placeholder="you@example.com" aria-label="Email">
+      <button class="pri" type="submit" style="width:100%">Email me a sign-in link</button>
+    </form>
+    <p id="loginNote" role="status"></p>
+  </div>
+</section>
+
+<section id="appView" hidden>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div><h1>Wardrobe clear-out</h1><p class="sub">Every garment, every app, one rail. Prices in AUD.</p></div>
+    <div class="btns"><button class="pri" id="add">+ Add item</button><button class="ghost" id="logout">Sign out</button></div>
+  </div>
+  <div class="stats" id="stats"></div>
+</div></header>
+<main class="band"><div class="wrap">
+  <div class="bar" id="bar"><input id="q" type="search" placeholder="Search brand, title, size…" aria-label="Search items"></div>
+  <p id="note">Loading your rail…</p>
+  <div class="grid" id="grid"></div>
+</div></main>
+</section>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="ptitle">
+  <div class="scrim" id="scrim"></div>
+  <div class="panel">
+    <div class="phead"><h2 id="ptitle">Item</h2><button class="ghost" id="close">Close</button></div>
+    <div class="reel" id="reel"></div>
+    <input type="file" id="file" accept="image/*" multiple hidden>
+
+    <h3 class="sec">On the apps</h3>
+    <div class="apps" id="apps"></div>
+
+    <div id="msgWrap" hidden><h3 class="sec">Messages</h3><div class="msgs" id="msgs"></div></div>
+
+    <h3 class="sec">Listing details</h3>
+    <form id="f">
+      <label>Brand<input name="brand"></label>
+      <label>Item type<input name="cat" placeholder="e.g. Jeans, Knit jumper"></label>
+      <label>Size<input name="size"></label>
+      <label>Condition<input name="cond" list="conds"></label>
+      <datalist id="conds"><option>New with tags</option><option>New without tags</option><option>Used - very good</option><option>Used - good</option><option>Used - fair</option></datalist>
+      <label>Colour<input name="colour"></label>
+      <label>Material<input name="material"></label>
+      <label class="w">Measurements<input name="meas" placeholder="Pit to pit 54 cm, length 70 cm"></label>
+      <label class="w">Title <span class="cnt" id="tc"></span><input name="title" maxlength="120"></label>
+      <label class="w">Description<textarea name="description"></textarea></label>
+      <label class="w">Hashtags (Depop)<input name="tags" placeholder="#vintage #levis #y2k"></label>
+      <label>List price (A$)<input name="price" inputmode="decimal"></label>
+      <label>Lowest offer (A$)<input name="floor" inputmode="decimal"></label>
+      <label class="w">Pricing notes<textarea name="price_note" style="min-height:70px"></textarea></label>
+      <label class="w">Private notes<textarea name="notes" style="min-height:70px"></textarea></label>
+    </form>
+    <div class="soldbox" id="soldbox">
+      <label>Sold on<select id="sOn"></select></label>
+      <label>Sold for (A$)<input id="sPrice" inputmode="decimal"></label>
+      <button class="acc" id="sOk">Confirm sale</button>
+    </div>
+    <div class="acts">
+      <button class="pri" id="save">Save</button>
+      <button class="ghost" id="cpT">Copy title</button>
+      <button class="ghost" id="cpD">Copy description</button>
+      <button class="ghost" id="sold">Mark sold</button>
+      <button class="ghost" id="del">Delete item</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
