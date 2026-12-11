@@ -22,7 +22,9 @@ Run from `~/Desktop/Declutter/tracker`. It replaces the old `resale-sale-check`,
       `python3 tools/sb.py add-shipment <id> <app> "<buyer name>" "<address, one line per row>" [label-url] [YYYY-MM-DD ship-by]`
    **Marketplace pickup** (most FB sales; usually the user marks these on the site): `python3 tools/sb.py add-shipment <id> fb "<buyer>" --pickup "<time/place>"`.
    4. **Label guidance per app** (`ship-update <shipment-id> method="…"`):
-      - Vinted: the prepaid AusPost label/QR is in the sale email and app.
+      - Vinted: "The buyer paid for postage. Open the message thread with the buyer in Vinted and generate the shipping label there." The Ship page shows a button to that thread. For it to land in the right chat:
+        - use the buyer's **Vinted username** as `buyer-name` in `add-shipment`
+        - if that buyer's thread isn't on the tracker, add it: `sb.py add-message <id> vinted "<username>" "<thread url>" "<last line>" <ISO time> read`. Take the URL from the Vinted order page or inbox (read-only), never from a link in the email.
       - eBay: Ship with eBay, via My eBay → Sold.
       - Depop: the buyer paid A$12, so buy a MyPost label.
       - FB posted: arrange in Messenger, then MyPost.

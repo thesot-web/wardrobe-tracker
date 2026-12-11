@@ -6,12 +6,20 @@ const STEPS = [["needs_label", "Needs a label"], ["label_ready", "Label ready to
 const SLAB = Object.fromEntries(STEPS);
 // What to do when there's no ready-made label link. Claude refines this per sale in `method`.
 const HOWTO = {
-  vinted: "The prepaid Australia Post label / QR code is in the Vinted sale email and the Vinted app (the buyer paid postage).",
+  vinted: "The buyer paid for postage. Open the message thread with the buyer in Vinted and generate the shipping label there.",
   ebay: "Print the label or show the QR code from eBay (Ship with eBay): My eBay → Sold → this item.",
   depop: "The buyer paid A$12 postage. Buy an Australia Post label at auspost.com.au/mypost with the address below and send it yourself.",
   fb: "Arrange postage with the buyer in Messenger, then buy an Australia Post label at auspost.com.au/mypost.",
 };
-let rows = [];
+let rows = [], vthreads = {};
+const VINTED_INBOX = "https://www.vinted.com.au/inbox";
+// Vinted labels are generated from the buyer's message thread: prefer that buyer's thread, else the latest one on the item.
+function vintedThread(s) {
+  const ts = (vthreads[s.item_id] || []).filter(m => safeUrl(m.thread_url));
+  const who = (s.buyer_name || "").trim().toLowerCase();
+  const m = (who && ts.find(t => (t.buyer || "").trim().toLowerCase() === who)) || ts.sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0))[0];
+  return m ? {url: safeUrl(m.thread_url), thread: true} : {url: VINTED_INBOX, thread: false};
+}
 
 function due(d) {
   if (!d) return "";
@@ -45,7 +53,8 @@ function card(s) {
       ${open ? `<p class="hint">${esc(s.method || HOWTO[s.platform] || "")}</p>` : ""}
       ${s.tracking ? `<p><b>Tracking:</b> ${esc(s.tracking)}</p>` : ""}
       ${open ? `<div class="acts-row">
-        ${label ? `<a class="btn pri" href="${esc(label)}" target="_blank" rel="noopener">Open label ↗</a>` : ""}
+        ${label ? `<a class="btn pri" href="${esc(label)}" target="_blank" rel="noopener">Open label ↗</a>`
+          : s.platform === "vinted" ? (v => `<a class="btn pri" href="${esc(v.url)}" target="_blank" rel="noopener">${v.thread ? "Go to message thread to generate shipping label" : "Open Vinted inbox to generate shipping label"} ↗</a>`)(vintedThread(s)) : ""}
         ${s.address ? `<button class="ghost" data-act="copy">Copy address</button>` : ""}
         ${s.status !== "printed" ? `<button class="ghost" data-act="printed">Mark printed</button>` : ""}
         <button class="ghost" data-act="shipped">Mark shipped</button></div>` : ""}
@@ -55,6 +64,12 @@ async function load() {
   const {data, error} = await T.sb.from("shipments").select("*, items(n,title,photos,cover)").order("ship_by", {ascending: true, nullsFirst: false});
   if (error) { $("#open").innerHTML = `<p class="sub">Couldn't load: ${esc(error.message)}</p>`; return; }
   rows = data || [];
+  const vids = [...new Set(rows.filter(s => s.platform === "vinted" && !done(s)).map(s => s.item_id))];
+  vthreads = {};
+  if (vids.length) {
+    const {data: ms} = await T.sb.from("messages").select("item_id,buyer,thread_url,at").eq("platform", "vinted").in("item_id", vids);
+    (ms || []).forEach(m => (vthreads[m.item_id] = vthreads[m.item_id] || []).push(m));
+  }
   await T.sign(rows.map(s => s.items && (s.items.photos || [])[s.items.cover || 0]));
   const open = rows.filter(s => !done(s)), finished = rows.filter(done).sort((a, b) => new Date(b.shipped_at) - new Date(a.shipped_at)).slice(0, 20);
   $("#open").innerHTML = open.length ? open.map(card).join("") : `<div class="empty"><h2>Nothing to send or hand over</h2><p>When something sells it shows up here – Claude adds sales it finds in your email, and anything you mark sold on the rail lands here too.</p></div>`;
