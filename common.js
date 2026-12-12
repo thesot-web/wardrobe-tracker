@@ -168,6 +168,14 @@ function nav() {
   badges();
   T.runsReady = loadRuns();
 }
+// Offers still waiting on the user: unsold item, buyer spoke last, not marked declined/expired/accepted/countered,
+// and (if never marked) under a week old. Falls back to the old count until migration 005 has run.
+T.offerCount = async () => {
+  const base = () => T.sb.from("messages").select("id, items!inner(sold_on)", {count: "exact", head: true}).not("offer", "is", null).eq("last_from", "buyer").is("items.sold_on", null);
+  const week = new Date(Date.now() - 7 * 864e5).toISOString();
+  const r = await base().or(`offer_status.eq.active,and(offer_status.is.null,at.gte.${week})`);
+  return r.error ? base() : r;
+};
 async function badges() {
   const set = (k, n) => { const e = document.querySelector(`[data-nb="${k}"]`); if (e) { e.textContent = n; e.hidden = !n; } };
   const [s, m, o] = await Promise.all([
@@ -175,7 +183,7 @@ async function badges() {
     // Only unread messages on unsold items count; sold items' threads are archived.
     T.sb.from("messages").select("id, items!inner(sold_on)", {count: "exact", head: true}).eq("unread", true).is("items.sold_on", null),
     // Offers on unsold items where the buyer spoke last.
-    T.sb.from("messages").select("id, items!inner(sold_on)", {count: "exact", head: true}).not("offer", "is", null).eq("last_from", "buyer").is("items.sold_on", null)]);
+    T.offerCount()]);
   set("ship", s.count || 0); set("msg", m.count || 0); set("offer", o.count || 0);
 }
 T.badges = badges;

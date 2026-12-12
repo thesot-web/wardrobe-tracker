@@ -1,11 +1,18 @@
 // Offers page: every buyer offer (messages.offer) across the apps, compared per item.
-// Each offer row links straight to that thread in the app, where the user accepts or counters.
+// Each offer row links straight to that thread in the app, where the user accepts or counters,
+// and can be marked declined / expired / accepted here (messages.offer_status) so it leaves the active list.
 (() => {
 const {$, esc, NAME} = T;
 const STALE_DAYS = 7;
 const SORTS = [["item", "By item"], ["close", "Closest to asking"], ["new", "Newest"]];
-const VIEWS = [["open", "Open", o => !o.it.sold_on], ["all", "All", () => true], ["sold", "Sold items", o => !!o.it.sold_on]];
-let offers = [], view = "open", sortBy = "item", app = "", q = new URLSearchParams(location.search).get("q") || "";
+const CLOSED = ["declined", "expired", "accepted"];
+const LABEL = {active: "Active", countered: "You countered", declined: "Declined", expired: "Expired", accepted: "Accepted"};
+// Where an offer stands: sold (item gone), closed (marked declined/expired/accepted),
+// check (no status and older than a week, probably expired), else active.
+const state = o => o.it.sold_on ? "sold" : CLOSED.includes(o.m.offer_status) ? "closed" : !o.m.offer_status && stale(o) ? "check" : "active";
+const VIEWS = [["active", "Active", o => state(o) === "active"], ["check", "Maybe expired", o => state(o) === "check"],
+  ["closed", "Declined & expired", o => state(o) === "closed"], ["sold", "Sold items", o => state(o) === "sold"], ["all", "All", () => true]];
+let offers = [], view = "active", sortBy = "item", app = "", q = new URLSearchParams(location.search).get("q") || "";
 
 // ---------- pure helpers (kept free of the DOM so they can be checked on their own) ----------
 const pct = o => o.ask ? Math.round(o.amount / o.ask * 100) : null;
@@ -29,7 +36,7 @@ function group(list) {
 const flat = (list, how) => [...list].sort(how === "close"
   ? (a, b) => (pct(b) ?? 0) - (pct(a) ?? 0) || b.amount - a.amount
   : (a, b) => new Date(b.at || 0) - new Date(a.at || 0));
-T.offersLogic = {shape, group, flat, pct};
+T.offersLogic = {shape, group, flat, pct, state};
 
 // ---------- page ----------
 function filtered() {
@@ -39,24 +46,30 @@ function filtered() {
 }
 function row(o, best, withItem) {
   const p = pct(o), app = NAME[o.m.platform] || o.m.platform, low = p != null && p < 70;
-  const tag = o.link ? "a" : "div", href = o.link ? ` href="${esc(o.link)}" target="_blank" rel="noopener"` : "";
-  return `<${tag} class="offer-row${best ? " best" : ""}${stale(o) ? " stale" : ""}"${href}>
+  const st = state(o), s = o.m.offer_status, closed = st === "closed";
+  const acts = st === "sold" ? "" : closed
+    ? `<button class="ghost sm" data-set="active" data-id="${esc(o.m.id)}">Reopen</button>`
+    : `<button class="ghost sm" data-set="declined" data-id="${esc(o.m.id)}">Declined</button><button class="ghost sm" data-set="expired" data-id="${esc(o.m.id)}">Expired</button><button class="ghost sm" data-set="accepted" data-id="${esc(o.m.id)}">Accepted</button>`;
+  const badge = s && s !== "active" ? ` <span class="flag st-${esc(s)}">${esc(LABEL[s] || s)}</span>` : st === "check" ? ` <span class="flag st-check">Maybe expired</span>` : "";
+  return `<div class="offer-row${best && !closed ? " best" : ""}${closed || st === "check" ? " stale" : ""}">
     ${withItem ? `<div class="mini">${T.img((o.it.photos || [])[o.it.cover || 0])}</div>` : ""}
     <div class="who">${withItem ? `<b class="it">#${esc(o.it.n ?? "?")} ${esc(o.it.title || "Item")}</b>` : ""}
-      <span><b>${esc(o.m.buyer || "Buyer")}</b> <span class="pill live">${esc(app)}</span>${best ? ` <span class="flag best">Best</span>` : ""}${T.waiting(o.m) ? ` <span class="flag wait">Waiting on you</span>` : ""}</span>
-      <small>${esc(T.ago(o.at))}${stale(o) ? " · may have expired – check in the app" : ""}${o.floor && o.amount < o.floor ? " · below your floor of " + esc(T.money(o.floor)) : ""}</small></div>
+      <span><b>${esc(o.m.buyer || "Buyer")}</b> <span class="pill live">${esc(app)}</span>${best && !closed ? ` <span class="flag best">Best</span>` : ""}${badge}${!closed && st !== "sold" && s !== "countered" ? (T.waiting(o.m) ? ` <span class="flag wait">Waiting on you</span>` : o.m.last_from === "me" ? ` <span class="flag st-replied">You replied</span>` : "") : ""}</span>
+      <small>${esc(T.ago(o.at))}${st === "check" ? " · over a week old – check in the app, then mark it" : ""}${o.floor && o.amount < o.floor ? " · below your floor of " + esc(T.money(o.floor)) : ""}</small></div>
     <div class="amt-col"><b class="amt">${esc(T.money(o.amount))}</b>
       ${p != null ? `<span class="pct${low ? " low" : ""}"><i style="width:${Math.min(p, 100)}%"></i></span><small>${p}% of ${esc(T.money(o.ask))}</small>` : ""}</div>
-    <span class="go">${o.link ? `Open in ${esc(app)} ↗` : "No link yet"}</span>
-  </${tag}>`;
+    <div class="go">${o.link ? `<a href="${esc(o.link)}" target="_blank" rel="noopener">Open in ${esc(app)} ↗</a>` : "<span>No link yet</span>"}
+      ${acts ? `<div class="st-acts">${acts}</div>` : ""}</div>
+  </div>`;
 }
 function render() {
   const list = filtered();
   $("#chips").innerHTML = VIEWS.map(([k, l, f]) => `<button class="chip" data-v="${k}" aria-pressed="${view === k}">${l}<small>${offers.filter(f).length}</small></button>`).join("");
   if (!offers.length) { $("#list").innerHTML = `<div class="empty"><h2>No offers yet</h2><p>When Claude checks the apps, every offer it finds shows up here, side by side.</p></div>`; return; }
-  if (!list.length) { $("#list").innerHTML = `<p class="sub">No offers match. Try All, or clear the search.</p>`; return; }
-  if (sortBy !== "item") { $("#list").innerHTML = `<div class="offer-card flat">${flat(list, sortBy).map(o => row(o, false, true)).join("")}</div>`; return; }
-  $("#list").innerHTML = group(list).map(g => {
+  if (!list.length) { $("#list").innerHTML = `<p class="sub">${view === "active" && !q ? "No active offers right now." : "No offers match. Try All, or clear the search."}</p>`; return; }
+  const bulk = view === "check" ? `<div class="bar"><button class="ghost sm" data-bulk="expired">Mark all ${list.length} as expired</button><button class="ghost sm" data-bulk="declined">Mark all ${list.length} as declined</button></div>` : "";
+  if (sortBy !== "item") { $("#list").innerHTML = bulk + `<div class="offer-card flat">${flat(list, sortBy).map(o => row(o, false, true)).join("")}</div>`; return; }
+  $("#list").innerHTML = bulk + group(list).map(g => {
     const it = g.it, apps = [...new Set(g.os.map(o => NAME[o.m.platform] || o.m.platform))].join(", ");
     return `<section class="offer-card">
       <div class="offer-head"><div class="mini">${T.img((it.photos || [])[it.cover || 0])}</div>
@@ -68,9 +81,16 @@ function render() {
   }).join("");
 }
 function stats() {
-  const open = offers.filter(o => !o.it.sold_on), items = new Set(open.map(o => o.it.id)), best = Math.max(0, ...open.map(o => pct(o) || 0));
-  $("#stats").innerHTML = [[open.length, "open offers"], [items.size, "items with offers"], [best ? best + "%" : "–", "best offer vs asking", true]]
+  const open = offers.filter(o => state(o) === "active"), items = new Set(open.map(o => o.it.id)), best = Math.max(0, ...open.map(o => pct(o) || 0));
+  $("#stats").innerHTML = [[open.length, "active offers"], [items.size, "items with offers"], [best ? best + "%" : "–", "best offer vs asking", true]]
     .map(([b, s, h]) => `<div class="stat${h ? " hot" : ""}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+}
+async function setStatus(ids, status) {
+  const {error} = await T.sb.from("messages").update({offer_status: status, offer_status_at: new Date().toISOString()}).in("id", ids);
+  if (error) { T.toast(/offer_status/.test(error.message) ? "Run supabase/migrations/005_offer_status.sql in Supabase first" : "Couldn't save: " + error.message); return; }
+  offers.forEach(o => { if (ids.includes(o.m.id)) o.m.offer_status = status; });
+  T.toast(ids.length > 1 ? `Marked ${ids.length} offers ${LABEL[status].toLowerCase()}` : status === "active" ? "Reopened" : "Marked " + LABEL[status].toLowerCase());
+  stats(); render(); T.badges && T.badges();
 }
 async function load() {
   const {data, error} = await T.sb.from("messages")
@@ -89,6 +109,10 @@ T.boot(() => {
   $("#app").addEventListener("change", e => { app = e.target.value; render(); });
   $("#sort").addEventListener("change", e => { sortBy = e.target.value; render(); });
   $("#chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) { view = b.dataset.v; render(); } });
+  $("#list").addEventListener("click", e => {
+    const b = e.target.closest("[data-set]"); if (b) { setStatus([isNaN(+b.dataset.id) ? b.dataset.id : +b.dataset.id], b.dataset.set); return; }
+    const k = e.target.closest("[data-bulk]"); if (k) setStatus(filtered().map(o => o.m.id), k.dataset.bulk);
+  });
   T.onReturn(load);
   load();
 });

@@ -13,7 +13,7 @@ Commands:
   sb.py mark-sold <item-id> <platform> <price> [YYYY-MM-DD]
   sb.py set-stats <item-id> <platform> [views=N] [likes=N] [offers=N]
   sb.py add-message <item-id> <platform> <buyer> <thread-url> <snippet> [ISO-time] [new|read]
-        [--offer 35] [--from buyer|me] [--history '[{"from":"buyer","text":"..","at":"ISO"}, ...]']
+        [--offer 35] [--offer-status active|countered|declined|expired|accepted] [--from buyer|me] [--history '[{"from":"buyer","text":"..","at":"ISO"}, ...]']
   sb.py add-shipment <item-id> <platform> <buyer-name> <address> [label-url] [ship-by]
   sb.py add-shipment <item-id> fb <buyer-name> --pickup "<when/where>"   pickup order
   sb.py run-start <process-queue|sync-stats|sale-check>   prints run id (call at start)
@@ -223,13 +223,16 @@ def main(a):
             k, v = kv.split("="); row[k] = int(v)
         rest("POST", "listings", "?on_conflict=item_id,platform", [row], "resolution=merge-duplicates,return=minimal"); print("ok")
     elif c == "add-message":
-        a, opt = split_flags(a, ("--offer", "--from", "--history"))
+        a, opt = split_flags(a, ("--offer", "--offer-status", "--from", "--history"))
         row = {"item_id": a[1], "platform": a[2], "buyer": a[3], "thread_url": a[4], "snippet": a[5],
                "at": a[6] if len(a) > 6 and a[6] else datetime.now(timezone.utc).isoformat()}
         if len(a) > 7:  # "new" or "read"
             row["unread"] = a[7] == "new"
         if "--offer" in opt: row["offer"] = num(opt["--offer"])
         if "--from" in opt: row["last_from"] = opt["--from"]
+        if "--offer-status" in opt:  # needs migration 005
+            assert opt["--offer-status"] in ("active", "countered", "declined", "expired", "accepted"), "bad --offer-status"
+            row["offer_status"] = opt["--offer-status"]; row["offer_status_at"] = datetime.now(timezone.utc).isoformat()
         if "--history" in opt:
             h = json.loads(opt["--history"])[-6:]
             row["history"] = [{"from": x.get("from"), "text": str(x.get("text", ""))[:200], "at": x.get("at")} for x in h]

@@ -33,6 +33,7 @@ This is **read-only on every platform**:
    - **`--history`:** the last 5 lines of the conversation, oldest first. Text only, ≤200 chars each. `from` is `buyer`, or `me` for the user's replies. Never include links buyers sent; write "[link]" instead.
    - **`--from`:** who sent the last message. `buyer` shows "Waiting on you" on the site.
    - **`--offer`:** the latest amount the buyer offered (A$). Use app offers (Vinted, eBay, Depop) and amounts typed in chat ("would you take 30?"). Leave it out if there isn't one.
+   - **`--offer-status`:** whenever there's an offer, also pass its state as the app shows it: `active` (open, waiting on the user), `countered` (the user countered, waiting on the buyer), `declined`, `expired` or `accepted`. Check the app's offers list for this; it shows declined and expired offers. A new offer from a buyer whose earlier one was declined is `active` again. Don't guess: if the state isn't shown, leave the flag out.
    - **Thread URL:** use the app's own conversation URL (https only), so the site's "Open in …" button lands in that thread.
    - **New or read:** pass `new` only if the last message is from the buyer and newer than the last sync. Otherwise pass `read`.
 

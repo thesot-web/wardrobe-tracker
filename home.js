@@ -22,7 +22,7 @@ async function load() {
     T.sb.from("items").select("id,n,title,brand,cat,size,price,photos,cover,stage,sold_on,sold_price,sold_date,updated_at,listings(platform,status)").neq("stage", "discarded").order("n"),
     T.sb.from("shipments").select("id", {count: "exact", head: true}).not("status", "in", "(shipped,picked_up)"),
     T.sb.from("messages").select("id, items!inner(sold_on)", {count: "exact", head: true}).eq("unread", true).is("items.sold_on", null),
-    T.sb.from("messages").select("id, items!inner(sold_on)", {count: "exact", head: true}).not("offer", "is", null).eq("last_from", "buyer").is("items.sold_on", null)]);
+    T.offerCount()]);
   if (error) { $("#hTodo").innerHTML = `<p class="sub">Couldn't load: ${esc(error.message)}</p>`; return; }
   const all = items || [], sold = all.filter(i => i.sold_on), unsold = all.filter(i => !i.sold_on);
   const live = unsold.filter(i => P.some(([k]) => st(i, k) === "live"));

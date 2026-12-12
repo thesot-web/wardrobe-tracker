@@ -324,7 +324,7 @@ details.item-msgs[open]>summary{margin-bottom:12px}
 .offer-row:first-of-type{border-top:0}
 .offer-card.flat .offer-row{grid-template-columns:56px minmax(0,1.4fr) minmax(130px,.9fr) auto}
 .offer-card.flat .offer-row .mini{width:56px;height:70px}
-a.offer-row:hover{background:color-mix(in srgb,var(--brand) 6%,var(--card))}
+.offer-row:hover{background:color-mix(in srgb,var(--brand) 6%,var(--card))}
 .offer-row .who{display:grid;gap:3px}.offer-row .who .it{font-size:15px}
 .offer-row .who small,.offer-row .amt-col small{color:var(--mute);font-size:12.5px}
 .offer-row .amt-col{display:grid;gap:4px}
@@ -332,7 +332,15 @@ a.offer-row:hover{background:color-mix(in srgb,var(--brand) 6%,var(--card))}
 .offer-row .pct{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .offer-row .pct i{display:block;height:100%;background:var(--brand)}
 .offer-row .pct.low i{background:color-mix(in srgb,var(--warn) 70%,var(--card))}
-.offer-row .go{font-size:14px;font-weight:700;color:var(--brand);white-space:nowrap}
+.offer-row .go{display:grid;gap:8px;justify-items:end;font-size:14px;font-weight:700;white-space:nowrap}
+.offer-row .go a{color:var(--brand);text-decoration:none}.offer-row .go a:hover{text-decoration:underline}
+.offer-row .st-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.offer-row .st-acts button{min-height:30px;padding:0 10px;font-size:12.5px}
+.offer-row.stale:hover{opacity:1}
+.flag.st-declined,.flag.st-expired{border-color:var(--mute);color:var(--mute)}
+.flag.st-accepted{background:var(--brand2);border-color:var(--brand);color:var(--brand)}
+.flag.st-countered{border-style:dashed;border-color:var(--brand);color:var(--brand)}
+.flag.st-check{border-color:var(--warn);color:var(--warn)}
+.flag.st-replied{border-style:dashed;border-color:var(--mute);color:var(--mute)}
 .offer-row.best{background:color-mix(in srgb,var(--brand) 7%,var(--card))}
 .offer-row.stale{opacity:.6}
 .flag.best{background:var(--brand);border-color:var(--brand);color:var(--onBrand)}
@@ -340,5 +348,5 @@ a.offer-row:hover{background:color-mix(in srgb,var(--brand) 6%,var(--card))}
 @media(max-width:640px){
   .offer-head{grid-template-columns:56px minmax(0,1fr)}.offer-head .btn{grid-column:1/-1;justify-self:start}
   .offer-row,.offer-card.flat .offer-row{grid-template-columns:minmax(0,1fr) auto}
-  .offer-row .mini{display:none}.offer-row .go{grid-column:1/-1}
+  .offer-row .mini{display:none}.offer-row .go{grid-column:1/-1;justify-items:start}.offer-row .st-acts{justify-content:flex-start}
 }
