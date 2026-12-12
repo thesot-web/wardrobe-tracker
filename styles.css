@@ -307,3 +307,10 @@ details.item-msgs[open]>summary{margin-bottom:12px}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 @media(max-width:700px){.brand-hero{height:calc(100svh - 56px - 70px - env(safe-area-inset-bottom))}#landing .brand-hero{height:100svh}}
 @media(max-width:600px){.bh-art{min-height:200px}}
+
+/* Typed-in postage address (Ship page card + Mark sold) */
+.addr-form{display:grid;gap:10px;margin:10px 0;padding:14px;border:2px dashed var(--brand);border-radius:10px;background:var(--card)}
+.addr-form label,#addrNote{display:grid;gap:4px;font-size:14px;font-weight:600}
+.addr-form input,.addr-form textarea,#sAddr{width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);font:inherit;font-size:16px;font-weight:400;resize:vertical}
+.addr-form input{min-height:44px}
+#addrNote[hidden]{display:none}

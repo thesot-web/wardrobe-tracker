@@ -271,7 +271,7 @@ function wire() {
   $("#file").addEventListener("change", e => { addFiles([...e.target.files]); e.target.value = ""; });
   T.wireBuyers($("#msgWrap"), () => { $("#msgHead [data-readall]")?.remove(); load(); });
   // Marketplace sales default to pickup; everything else to post.
-  const howSync = () => { const pick = document.querySelector('input[name="how"]:checked')?.value === "pickup"; $("#pickNote").hidden = !pick; };
+  const howSync = () => { const pick = document.querySelector('input[name="how"]:checked')?.value === "pickup"; $("#pickNote").hidden = !pick; $("#addrNote").hidden = pick; };
   const howDefault = () => { const v = $("#sOn").value === "fb" ? "pickup" : "post"; document.querySelector(`input[name="how"][value="${v}"]`).checked = true; howSync(); };
   $("#sOn").addEventListener("change", howDefault);
   $("#soldbox").addEventListener("change", e => { if (e.target.name === "how") howSync(); });
@@ -282,7 +282,7 @@ function wire() {
     if (!(await save(d, {sold_on: on, sold_price: num($("#sPrice").value), sold_date: new Date().toLocaleDateString("en-CA")}))) return;
     const ship = how === "pickup"
       ? {item_id: id, platform: on, kind: "pickup", status: "awaiting_pickup", buyer_name: $("#sBuyer").value.trim() || null, pickup_note: $("#sPick").value.trim() || null}
-      : {item_id: id, platform: on, kind: "post", status: "needs_label", buyer_name: $("#sBuyer").value.trim() || null};
+      : {item_id: id, platform: on, kind: "post", status: "needs_label", buyer_name: $("#sBuyer").value.trim() || null, address: $("#sAddr").value.trim() || null};
     const {error} = await T.sb.from("shipments").insert(ship);
     closeSheet(); T.badges();
     toast(error ? "Sale saved, but couldn't add it to Ship & pickups: " + error.message
@@ -308,7 +308,7 @@ function wire() {
         d.listings.forEach(l => { if (l.status === "sold" || l.status === "take_down") l.status = l.url ? "live" : "not_listed"; });
         if (await save(d, {sold_on: null, sold_price: null, sold_date: null})) closeSheet(); return;
       }
-      $("#sBuyer").value = ""; $("#sPick").value = "";
+      $("#sBuyer").value = ""; $("#sPick").value = ""; $("#sAddr").value = "";
       $("#sOn").dispatchEvent(new Event("change"));  // sets Pickup for Marketplace, Post otherwise
       $("#soldbox").classList.toggle("on"); $("#sPrice").focus();
     }

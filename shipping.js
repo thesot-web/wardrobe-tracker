@@ -9,9 +9,9 @@ const HOWTO = {
   vinted: "The buyer paid for postage. Open the message thread with the buyer in Vinted and generate the shipping label there.",
   ebay: "Print the label or show the QR code from eBay (Ship with eBay): My eBay → Sold → this item.",
   depop: "The buyer paid A$12 postage. Buy an Australia Post label at auspost.com.au/mypost with the address below and send it yourself.",
-  fb: "Arrange postage with the buyer in Messenger, then buy an Australia Post label at auspost.com.au/mypost.",
+  fb: "The buyer wants it posted. Buy an Australia Post label at auspost.com.au/mypost using the address below, and send it yourself.",
 };
-let rows = [], vthreads = {};
+let rows = [], vthreads = {}, editing = null;   // editing: id of the card whose address form is open
 const VINTED_INBOX = "https://www.vinted.com.au/inbox";
 // Vinted labels are generated from the buyer's message thread: prefer that buyer's thread, else the latest one on the item.
 function vintedThread(s) {
@@ -36,8 +36,17 @@ function pickupCard(s) {
       <p><b>Buyer:</b> ${esc(s.buyer_name || "not noted")}</p>
       <p><b>When / where:</b> ${esc(s.pickup_note || "not arranged yet – sort it out with the buyer in Messenger")}</p>
       ${open ? `<div class="acts-row"><button class="ghost" data-act="note">${s.pickup_note ? "Change" : "Add"} time / place</button>
-        <button class="pri" data-act="picked">Mark picked up</button></div>` : ""}
+        <button class="pri" data-act="picked">Mark picked up</button>
+        <button class="ghost" data-act="topost">Post it instead</button></div>` : ""}
     </div></div>`;
+}
+// Typed-in postage details (e.g. a Marketplace buyer who sent their address in Messenger).
+function addrForm(s) {
+  return `<form class="addr-form" data-form="${s.id}">
+    <label>Buyer name<input name="buyer" value="${esc(s.buyer_name || "")}" autocomplete="off"></label>
+    <label>Postage address<textarea name="address" rows="4" placeholder="Name on parcel&#10;Street&#10;Suburb STATE Postcode">${esc(s.address || "")}</textarea></label>
+    <div class="acts-row"><button class="pri" type="submit">Save address</button><button class="ghost" type="button" data-act="cancel">Cancel</button></div>
+  </form>`;
 }
 function card(s) {
   if (s.kind === "pickup") return pickupCard(s);
@@ -49,13 +58,14 @@ function card(s) {
       <div class="meta">Sold on ${esc(NAME[s.platform] || s.platform)} · ${open ? due(s.ship_by) : "shipped " + esc(T.ago(s.shipped_at))}</div>
       <h2>#${esc(it.n ?? "?")} ${esc(it.title || "")}</h2>
       ${open ? `<div class="steps">${steps}</div>` : ""}
-      <p><b>To:</b> ${esc(s.buyer_name || "Buyer")}${s.address ? `<br><span class="addr">${esc(s.address).replace(/\n/g, "<br>")}</span>` : open ? " <small>(address not collected yet)</small>" : ""}</p>
+      ${open && editing === s.id ? addrForm(s) : `<p><b>To:</b> ${esc(s.buyer_name || "Buyer")}${s.address ? `<br><span class="addr">${esc(s.address).replace(/\n/g, "<br>")}</span>` : open ? " <small>(address not added yet)</small>" : ""}</p>`}
       ${open ? `<p class="hint">${esc(s.method || HOWTO[s.platform] || "")}</p>` : ""}
       ${s.tracking ? `<p><b>Tracking:</b> ${esc(s.tracking)}</p>` : ""}
       ${open ? `<div class="acts-row">
         ${label ? `<a class="btn pri" href="${esc(label)}" target="_blank" rel="noopener">Open label ↗</a>`
           : s.platform === "vinted" ? (v => `<a class="btn pri" href="${esc(v.url)}" target="_blank" rel="noopener">${v.thread ? "Go to message thread to generate shipping label" : "Open Vinted inbox to generate shipping label"} ↗</a>`)(vintedThread(s)) : ""}
         ${s.address ? `<button class="ghost" data-act="copy">Copy address</button>` : ""}
+        ${editing === s.id ? "" : `<button class="ghost" data-act="addr">${s.address ? "Edit" : "Add"} address</button>`}
         ${s.status !== "printed" ? `<button class="ghost" data-act="printed">Mark printed</button>` : ""}
         <button class="ghost" data-act="shipped">Mark shipped</button></div>` : ""}
     </div></div>`;
@@ -89,6 +99,9 @@ T.boot(() => {
       if (v !== null) update(s.id, {pickup_note: v.trim() || null}, "Saved");
     }
     else if (b.dataset.act === "picked") update(s.id, {status: "picked_up"}, "Picked up ✓");
+    else if (b.dataset.act === "topost") { editing = s.id; update(s.id, {kind: "post", status: "needs_label"}, "Switched to postage – add the address"); }
+    else if (b.dataset.act === "addr") { editing = s.id; load(); }
+    else if (b.dataset.act === "cancel") { editing = null; load(); }
     else if (b.dataset.act === "copy") T.copy([s.buyer_name, s.address].filter(Boolean).join("\n"));
     else if (b.dataset.act === "printed") update(s.id, {status: "printed"}, "Marked printed");
     else if (b.dataset.act === "shipped") {
@@ -97,7 +110,14 @@ T.boot(() => {
       update(s.id, {status: "shipped", tracking: tr.trim() || s.tracking}, "Shipped ✓ – the address has been cleared");
     }
   });
-  T.onReturn(load);
+  $("#open").addEventListener("submit", e => {
+    const f = e.target.closest("[data-form]"); if (!f) return;
+    e.preventDefault();
+    const id = +f.dataset.form, buyer = f.buyer.value.trim(), address = f.address.value.trim();
+    editing = null;
+    update(id, {buyer_name: buyer || null, address: address || null}, address ? "Address saved" : "Saved");
+  });
+  T.onReturn(() => { if (editing === null) load(); });
   load();
 });
 })();
