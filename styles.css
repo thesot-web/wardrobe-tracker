@@ -332,15 +332,15 @@ details.item-msgs[open]>summary{margin-bottom:12px}
 .offer-row .pct{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .offer-row .pct i{display:block;height:100%;background:var(--brand)}
 .offer-row .pct.low i{background:color-mix(in srgb,var(--warn) 70%,var(--card))}
-.offer-row .go{display:grid;gap:8px;justify-items:end;font-size:14px;font-weight:700;white-space:nowrap}
+.offer-row .go{font-size:14px;font-weight:700;white-space:nowrap}
 .offer-row .go a{color:var(--brand);text-decoration:none}.offer-row .go a:hover{text-decoration:underline}
-.offer-row .st-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.offer-row .st-acts button{min-height:30px;padding:0 10px;font-size:12.5px}
 .offer-row.stale:hover{opacity:1}
-.flag.st-declined,.flag.st-expired{border-color:var(--mute);color:var(--mute)}
-.flag.st-accepted{background:var(--brand2);border-color:var(--brand);color:var(--brand)}
+.offer-row .st-line{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.offer-row .st-line .exp{color:var(--mute);font-size:12.5px}
+.flag.st-active{background:var(--brand);border-color:var(--brand);color:var(--onBrand)}
 .flag.st-countered{border-style:dashed;border-color:var(--brand);color:var(--brand)}
-.flag.st-check{border-color:var(--warn);color:var(--warn)}
-.flag.st-replied{border-style:dashed;border-color:var(--mute);color:var(--mute)}
+.flag.st-declined,.flag.st-expired,.flag.st-sold,.flag.st-unknown{border-color:var(--mute);color:var(--mute)}
+.flag.st-old{border-color:var(--warn);color:var(--warn)}
+.flag.st-accepted{background:var(--brand2);border-color:var(--brand);color:var(--brand)}
 .offer-row.best{background:color-mix(in srgb,var(--brand) 7%,var(--card))}
 .offer-row.stale{opacity:.6}
 .flag.best{background:var(--brand);border-color:var(--brand);color:var(--onBrand)}
@@ -348,5 +348,5 @@ details.item-msgs[open]>summary{margin-bottom:12px}
 @media(max-width:640px){
   .offer-head{grid-template-columns:56px minmax(0,1fr)}.offer-head .btn{grid-column:1/-1;justify-self:start}
   .offer-row,.offer-card.flat .offer-row{grid-template-columns:minmax(0,1fr) auto}
-  .offer-row .mini{display:none}.offer-row .go{grid-column:1/-1;justify-items:start}.offer-row .st-acts{justify-content:flex-start}
+  .offer-row .mini{display:none}.offer-row .go{grid-column:1/-1}
 }

@@ -168,13 +168,12 @@ function nav() {
   badges();
   T.runsReady = loadRuns();
 }
-// Offers still waiting on the user: unsold item, buyer spoke last, not marked declined/expired/accepted/countered,
-// and (if never marked) under a week old. Falls back to the old count until migration 005 has run.
+// Offers still waiting on the user: unsold item, status "active" as the app showed it at the last sync
+// (sync works the status out from the thread). Falls back to the old count if migration 005 is missing.
 T.offerCount = async () => {
-  const base = () => T.sb.from("messages").select("id, items!inner(sold_on)", {count: "exact", head: true}).not("offer", "is", null).eq("last_from", "buyer").is("items.sold_on", null);
-  const week = new Date(Date.now() - 7 * 864e5).toISOString();
-  const r = await base().or(`offer_status.eq.active,and(offer_status.is.null,at.gte.${week})`);
-  return r.error ? base() : r;
+  const base = () => T.sb.from("messages").select("id, items!inner(sold_on)", {count: "exact", head: true}).not("offer", "is", null).is("items.sold_on", null);
+  const r = await base().eq("offer_status", "active");
+  return r.error ? base().eq("last_from", "buyer") : r;
 };
 async function badges() {
   const set = (k, n) => { const e = document.querySelector(`[data-nb="${k}"]`); if (e) { e.textContent = n; e.hidden = !n; } };

@@ -14,6 +14,8 @@ Commands:
   sb.py set-stats <item-id> <platform> [views=N] [likes=N] [offers=N]
   sb.py add-message <item-id> <platform> <buyer> <thread-url> <snippet> [ISO-time] [new|read]
         [--offer 35] [--offer-status active|countered|declined|expired|accepted] [--from buyer|me] [--history '[{"from":"buyer","text":"..","at":"ISO"}, ...]']
+        (no --offer-status: worked out from --history, see offer_status())
+  sb.py offer-status-backfill                  (re)derive offer_status for every offer from its stored history
   sb.py add-shipment <item-id> <platform> <buyer-name> <address> [label-url] [ship-by]
   sb.py add-shipment <item-id> fb <buyer-name> --pickup "<when/where>"   pickup order
   sb.py run-start <process-queue|sync-stats|sale-check>   prints run id (call at start)
@@ -176,6 +178,25 @@ def mark_sold(iid, platform, price, day=None):
             set_listing(iid, l["platform"], "take_down")
 
 
+def offer_status(history, snippet="", last_from=None):
+    """An offer's state from the thread, newest line first (sync writes the app's events with fixed wording):
+    "Offered A$X" (buyer) -> active; "Declined, countered at A$X" -> countered; "Declined the A$X offer" -> declined;
+    "Accepted the A$X offer" -> accepted; "Offer expired" -> expired; a reply of mine with an amount
+    ("I'll do 30", Marketplace) -> countered. None when it can't tell."""
+    lines = [x for x in (history or []) if (x.get("text") or "").strip()]
+    if not lines and snippet:
+        lines = [{"from": last_from or "buyer", "text": snippet}]
+    for x in reversed(lines):
+        t = x["text"].strip()
+        if re.search(r"\bexpired\b", t, re.I): return "expired"
+        if x.get("from") == "me":
+            if re.match(r"declined,? (and )?counter", t, re.I) or re.match(r"counter", t, re.I): return "countered"
+            if re.match(r"declined", t, re.I): return "declined"
+            if re.match(r"accepted", t, re.I): return "accepted"
+            return "countered" if re.search(r"\$?\b\d{1,4}(\.\d\d)?\b", t) else None
+        if re.match(r"offer(ed)?\b", t, re.I): return "active"
+    return None
+
 def split_flags(a, names):
     """Pull '--flag value' pairs out of argv; returns (positional, {flag: value})."""
     pos, opt, i = [], {}, 0
@@ -230,13 +251,24 @@ def main(a):
             row["unread"] = a[7] == "new"
         if "--offer" in opt: row["offer"] = num(opt["--offer"])
         if "--from" in opt: row["last_from"] = opt["--from"]
-        if "--offer-status" in opt:  # needs migration 005
+        if "--offer-status" in opt:  # explicit override (needs migration 005)
             assert opt["--offer-status"] in ("active", "countered", "declined", "expired", "accepted"), "bad --offer-status"
-            row["offer_status"] = opt["--offer-status"]; row["offer_status_at"] = datetime.now(timezone.utc).isoformat()
+            row["offer_status"] = opt["--offer-status"]
+        elif "offer" in row:
+            row["offer_status"] = offer_status(row.get("history"), row["snippet"], row.get("last_from"))
+        if "offer_status" in row: row["offer_status_at"] = datetime.now(timezone.utc).isoformat()
         if "--history" in opt:
             h = json.loads(opt["--history"])[-6:]
             row["history"] = [{"from": x.get("from"), "text": str(x.get("text", ""))[:200], "at": x.get("at")} for x in h]
         rest("POST", "messages", "?on_conflict=platform,thread_url", [row], "resolution=merge-duplicates,return=minimal"); print("ok")
+    elif c == "offer-status-backfill":
+        rows = rest("GET", "messages", "?select=id,history,snippet,last_from,offer_status&offer=not.is.null")
+        now = datetime.now(timezone.utc).isoformat()
+        for m in rows:
+            st = offer_status(m.get("history"), m.get("snippet") or "", m.get("last_from"))
+            if st and st != m.get("offer_status"):
+                rest("PATCH", "messages", f"?id=eq.{m['id']}", {"offer_status": st, "offer_status_at": now}, "return=minimal")
+            print(m["id"], m.get("offer_status"), "->", st or "(unknown, left as is)")
     elif c == "add-shipment":
         if "--pickup" in a:  # add-shipment <id> fb "<buyer>" --pickup "<when/where note>"
             i = a.index("--pickup")
