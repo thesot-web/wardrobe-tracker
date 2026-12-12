@@ -133,7 +133,7 @@ T.wireBuyers = (root, after) => root.addEventListener("click", e => {
   if (q === "reset") localStorage.removeItem("brand.preview");
   else if (q) localStorage.setItem("brand.preview", q.slice(0, 40));
 })();
-T.brand = () => localStorage.getItem("brand.preview") || ((window.TRACKER_CONFIG || {}).brand || {}).name || "Resale HQ";
+T.brand = () => localStorage.getItem("brand.preview") || ((window.TRACKER_CONFIG || {}).brand || {}).name || "Rerack";
 T.tagline = () => ((window.TRACKER_CONFIG || {}).brand || {}).tagline || "Every item, every app, one rail.";
 function applyBrand() {
   const b = T.brand(), page = document.title.trim();
@@ -142,7 +142,7 @@ function applyBrand() {
   document.querySelectorAll("[data-tagline]").forEach(e => { e.textContent = T.tagline(); });
   document.querySelectorAll(".logo").forEach(e => { e.textContent = b.trim()[0] || "R"; });
   const ic = document.querySelector("link[rel=icon]") || document.head.appendChild(Object.assign(document.createElement("link"), {rel: "icon"}));
-  ic.href = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#4f46e5"/><text x="32" y="44" font-family="Inter,Arial,sans-serif" font-size="34" font-weight="800" fill="#fff" text-anchor="middle">${b.trim()[0].toUpperCase().replace(/[<&]/, "")}</text></svg>`);
+  ic.href = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#c9a46c"/><text x="32" y="45" font-family="Georgia,serif" font-size="38" font-weight="700" fill="#2a2420" text-anchor="middle">${b.trim()[0].toUpperCase().replace(/[<&]/, "")}</text></svg>`);
 }
 T.applyBrand = applyBrand;
 
