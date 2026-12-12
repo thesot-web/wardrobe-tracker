@@ -12,6 +12,8 @@ const STEPS = [["Uploaded", "you"], ["Draft written", "Claude"], ["Review & appr
 const STEP_OF = {uploaded: 1, draft: 2, approved: 3, posting: 3, listed: 4};
 
 let items = [], filter = "all", cur = null, photos = [], cover = 0;
+// rail.html?f=review (etc.) opens with that chip selected, e.g. from the Home to-dos.
+{ const f = new URLSearchParams(location.search).get("f"); if (STAGES.some(([k]) => k === f)) filter = f; }
 
 const st = (it, p) => ((it.listings || []).find(l => l.platform === p) || {}).status || "not_listed";
 const pre = it => ["uploaded", "draft", "approved", "posting"].includes(it.stage);
@@ -153,7 +155,7 @@ async function load() {
   await Promise.all([T.signThumbs(items.map(i => (i.photos || [])[i.cover || 0])), T.runsReady]);
   $("#note").textContent = "";
   renderAll();
-  // index.html#<item-id> (e.g. from the Messages page) opens that item once.
+  // rail.html#<item-id> (e.g. from Home or Messages) opens that item once.
   const h = decodeURIComponent(location.hash.slice(1)), hit = h && items.find(i => i.id === h);
   if (hit && !cur) { history.replaceState(null, "", location.pathname); openItem(hit); }
 }

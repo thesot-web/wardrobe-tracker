@@ -127,14 +127,41 @@ T.wireBuyers = (root, after) => root.addEventListener("click", e => {
   });
 });
 
+// ---------- brand (one setting; ?name=Foo previews a name, ?name=reset clears it) ----------
+(() => {
+  const q = new URLSearchParams(location.search).get("name");
+  if (q === "reset") localStorage.removeItem("brand.preview");
+  else if (q) localStorage.setItem("brand.preview", q.slice(0, 40));
+})();
+T.brand = () => localStorage.getItem("brand.preview") || ((window.TRACKER_CONFIG || {}).brand || {}).name || "Resale HQ";
+T.tagline = () => ((window.TRACKER_CONFIG || {}).brand || {}).tagline || "Every item, every app, one rail.";
+function applyBrand() {
+  const b = T.brand(), page = document.title.trim();
+  document.title = page && page !== "-" ? `${page} – ${b}` : b;
+  document.querySelectorAll("[data-brand]").forEach(e => { e.textContent = b; });
+  document.querySelectorAll("[data-tagline]").forEach(e => { e.textContent = T.tagline(); });
+  document.querySelectorAll(".logo").forEach(e => { e.textContent = b.trim()[0] || "R"; });
+  const ic = document.querySelector("link[rel=icon]") || document.head.appendChild(Object.assign(document.createElement("link"), {rel: "icon"}));
+  ic.href = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#4f46e5"/><text x="32" y="44" font-family="Inter,Arial,sans-serif" font-size="34" font-weight="800" fill="#fff" text-anchor="middle">${b.trim()[0].toUpperCase().replace(/[<&]/, "")}</text></svg>`);
+}
+T.applyBrand = applyBrand;
+
 // ---------- nav ----------
-const PAGES = [["index.html","Rail"],["upload.html","+ Upload"],["shipping.html","Ship & pickups","ship"],["messages.html","Messages","msg"]];
+const I = d => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICON = {
+  home: I('<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),
+  rail: I('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
+  up: I('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'),
+  ship: I('<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>'),
+  msg: I('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),
+};
+const PAGES = [["index.html","Home","home"],["rail.html","Rail","rail"],["upload.html","Upload","up"],["shipping.html","Ship","ship","ship"],["messages.html","Messages","msg","msg"]];
 function nav() {
   const here = location.pathname.split("/").pop() || "index.html";
   const el = document.createElement("nav"); el.className = "topnav";
-  el.innerHTML = `<div class="wrap"><a class="brand" href="index.html">Wardrobe clear-out</a><div class="links">${
-    PAGES.map(([h, l, b]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ""}>${l}${b ? `<span class="nb" data-nb="${b}" hidden></span>` : ""}</a>`).join("")
-  }<button class="ghost sm" id="logout">Sign out</button></div><div class="claude-status"></div></div>`;
+  el.innerHTML = `<div class="wrap"><a class="brand" href="index.html"><span class="logo" aria-hidden="true">${T.esc(T.brand().trim()[0] || "R")}</span><span data-brand>${T.esc(T.brand())}</span></a>
+    <div class="links">${PAGES.map(([h, l, ic, b]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ""}>${ICON[ic]}<span>${l}</span>${b ? `<span class="nb" data-nb="${b}" hidden></span>` : ""}</a>`).join("")}</div>
+    <div class="side"><span class="claude-status"></span><button class="ghost sm" id="logout">Sign out</button></div></div>`;
   document.body.prepend(el);
   T.$("#logout").addEventListener("click", async () => { await T.sb.auth.signOut(); location.href = "index.html"; });
   badges();
@@ -182,32 +209,34 @@ async function loadRuns() {
 T.loadRuns = loadRuns;
 
 // ---------- login ----------
-function loginView(msg) {
-  const box = document.createElement("section");
-  box.innerHTML = `<div class="login"><h2>Wardrobe clear-out</h2>
-    <p>Sign in with your email. We'll send you a link – tap it on this device.</p>
+function loginView(msg, into) {
+  const box = into || document.body.insertBefore(document.createElement("section"), document.body.firstChild);
+  box.innerHTML = `<div class="login"><h2>Sign in</h2>
+    <p>Enter your email and we'll send you a sign-in link. Open it on this device.</p>
     <form id="loginForm"><input id="email" type="email" autocomplete="email" required placeholder="you@example.com" aria-label="Email">
     <button class="pri" type="submit" style="width:100%">Email me a sign-in link</button></form><p id="loginNote" role="status"></p></div>`;
-  document.body.prepend(box);
   const form = box.querySelector("#loginForm"), note = box.querySelector("#loginNote");
   if (msg) { form.hidden = true; note.textContent = msg; return; }
   form.addEventListener("submit", async e => {
     e.preventDefault(); note.textContent = "Sending…";
     const {error} = await T.sb.auth.signInWithOtp({email: box.querySelector("#email").value.trim(),
-      options: {emailRedirectTo: location.origin + location.pathname}});
+      options: {emailRedirectTo: location.origin + location.pathname.replace(/[^/]*$/, "")}});
     note.textContent = error ? "Couldn't send: " + error.message : "Check your email for the sign-in link.";
   });
 }
 
 // Each page calls T.boot(init). init runs once the user is signed in.
+// Signed out: the home page (it has #landing) shows the public landing + sign-in; other pages send you there.
 T.boot = async init => {
-  const cfg = window.TRACKER_CONFIG || {}, page = document.querySelector("[data-page]");
-  if (!window.supabase || !cfg.url || !cfg.anonKey) { loginView(!window.supabase ? "Couldn't load the Supabase library – check your connection." : "Not connected: fill in config.js."); return; }
+  applyBrand();
+  const cfg = window.TRACKER_CONFIG || {}, page = document.querySelector("[data-page]"), landing = document.querySelector("#landing");
+  if (!window.supabase || !cfg.url || !cfg.anonKey) { loginView(!window.supabase ? "Couldn't load the Supabase library – check your connection." : "Not connected: fill in config.js.", landing && landing.querySelector("#signin")); if (landing) landing.hidden = false; return; }
   T.sb = window.supabase.createClient(cfg.url, cfg.anonKey);
   let started = false;
-  const go = () => { if (started) return; started = true; if (page) page.hidden = false; nav(); init(); };
+  const go = () => { if (started) return; started = true; if (landing) landing.hidden = true; if (page) page.hidden = false; nav(); init(); };
   const {data: {session}} = await T.sb.auth.getSession();
   if (session) go();
-  else { loginView(); T.sb.auth.onAuthStateChange((ev, s) => { if (s && !started) location.reload(); }); }
+  else if (!landing) location.replace("index.html");
+  else { landing.hidden = false; loginView(null, landing.querySelector("#signin")); T.sb.auth.onAuthStateChange((ev, s) => { if (s && !started) location.reload(); }); }
 };
 })();

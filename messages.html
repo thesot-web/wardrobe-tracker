@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Messages – Wardrobe Clear-out</title>
+<title>Messages</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=202612121151">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=202612121207">
 </head>
 <body>
 <main class="band" data-page hidden><div class="wrap narrow">
@@ -18,8 +18,8 @@
 </div></main>
 <div class="toast" id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612121151"></script>
-<script src="common.js?v=202612121151"></script>
+<script src="config.js?v=202612121207"></script>
+<script src="common.js?v=202612121207"></script>
 <script>
 (() => {
 const {$, esc} = T;
@@ -54,7 +54,7 @@ function render() {
         <div class="body"><b>#${esc(it.n ?? "?")} ${esc(it.title || "Item")}</b>${it.sold_on ? ` <span class="flag">SOLD on ${esc(T.NAME[it.sold_on] || it.sold_on)}</span>` : ""}
           <div class="meta">${g.ms.length} buyer${g.ms.length > 1 ? "s" : ""}${u ? ` · <b>${u} new</b>` : ""} · ${esc(apps)}</div>
           ${T.bestOffer(g.ms) ? `<div class="meta">Best offer ${esc(T.money(T.bestOffer(g.ms)))}${T.num(it.price) ? " · asking " + esc(T.money(T.num(it.price))) : ""}</div>` : ""}
-          <div class="acts-row"><a class="ghost sm btn" href="index.html#${esc(it.id || "")}">Open item</a>${u ? `<button class="ghost sm" data-readall="${esc(it.id)}">Mark all read</button>` : ""}</div></div>
+          <div class="acts-row"><a class="ghost sm btn" href="rail.html#${esc(it.id || "")}">Open item</a>${u ? `<button class="ghost sm" data-readall="${esc(it.id)}">Mark all read</button>` : ""}</div></div>
       </summary>${T.buyers(g.ms, it.price, it.id)}</details>`; }).join("");
 }
 T.boot(() => {
