@@ -45,7 +45,7 @@ function wire() {
       if (error) throw error;
       count++;
       $("#doneText").textContent = `Item #${n} is with Claude. ` + (auto ? "It'll be posted to all 4 apps on Claude's next run – no need to approve." :
-        "You'll get a notification when the draft is ready to review on the rail.") + (count > 1 ? ` (${count} uploaded this session.)` : "");
+        "You'll get a notification when the draft is ready to review on the rack.") + (count > 1 ? ` (${count} uploaded this session.)` : "");
       $("#up").hidden = true; $("#done").hidden = false; status.textContent = "";
       garments = []; tag = null; $("#note").value = ""; render();
     } catch (err) {

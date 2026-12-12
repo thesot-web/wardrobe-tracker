@@ -1,4 +1,4 @@
-// Rail page: all items, drafts to review, item sheet.
+// Rack page: all items, drafts to review, item sheet.
 (() => {
 const {P, NAME, $, esc, num, money, safeUrl, ago, toast} = T;
 const LIKE_WORD = {depop: "likes", vinted: "favourites", fb: "saves", ebay: "watchers"};
@@ -12,7 +12,7 @@ const STEPS = [["Uploaded", "you"], ["Draft written", "Claude"], ["Review & appr
 const STEP_OF = {uploaded: 1, draft: 2, approved: 3, posting: 3, listed: 4};
 
 let items = [], filter = "all", cur = null, photos = [], cover = 0;
-// rail.html?f=review (etc.) opens with that chip selected, e.g. from the Home to-dos.
+// rack.html?f=review (etc.) opens with that chip selected, e.g. from the Home to-dos.
 { const f = new URLSearchParams(location.search).get("f"); if (STAGES.some(([k]) => k === f)) filter = f; }
 
 const st = (it, p) => ((it.listings || []).find(l => l.platform === p) || {}).status || "not_listed";
@@ -39,13 +39,13 @@ function group(it) {
 }
 const inGroup = (it, f) => f === "all" || group(it) === f || (f === "sold" && it.sold_on);
 
-// ---------- rail ----------
+// ---------- rack ----------
 function renderStats() {
   const sold = items.filter(i => i.sold_on), live = items.filter(i => group(i) === "live");
   const earned = sold.reduce((a, i) => a + (num(i.sold_price) || 0), 0);
   const asking = items.filter(i => !i.sold_on && !pre(i)).reduce((a, i) => a + (num(i.price) || 0), 0);
   const todo = items.filter(i => group(i) === "action").length;
-  const cells = [[items.length, "items on the rail"], [live.length, "live right now"], [money(earned), sold.length + " sold so far", sold.length],
+  const cells = [[items.length, "items on the rack"], [live.length, "live right now"], [money(earned), sold.length + " sold so far", sold.length],
     todo ? [todo, "sold – still listed elsewhere", 1] : [money(asking), "asking for the rest"]];
   $("#stats").innerHTML = cells.map(([b, s, h]) => `<div class="stat${h ? " hot" : ""}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
 }
@@ -131,7 +131,7 @@ function renderGrid() {
     && (!q || [i.title, i.brand, i.cat, i.size, i.colour, i.user_note].join(" ").toLowerCase().includes(q))), sortBy);
   $("#soldSec").innerHTML = "";
   if (!items.length) {
-    $("#grid").innerHTML = `<div class="empty" style="grid-column:1/-1"><h2>Nothing on the rail yet</h2><p><a href="upload.html">Upload your first item</a>. If you expected items here, your login email may not be in <code>allowed_users</code>.</p></div>`;
+    $("#grid").innerHTML = `<div class="empty" style="grid-column:1/-1"><h2>Nothing on the rack yet</h2><p><a href="upload.html">Upload your first item</a>. If you expected items here, your login email may not be in <code>allowed_users</code>.</p></div>`;
     return;
   }
   // Sold items live in their own section at the bottom, except when you're looking at the Sold or Needs action chips.
@@ -155,7 +155,7 @@ async function load() {
   await Promise.all([T.signThumbs(items.map(i => (i.photos || [])[i.cover || 0])), T.runsReady]);
   $("#note").textContent = "";
   renderAll();
-  // rail.html#<item-id> (e.g. from Home or Messages) opens that item once.
+  // rack.html#<item-id> (e.g. from Home or Messages) opens that item once.
   const h = decodeURIComponent(location.hash.slice(1)), hit = h && items.find(i => i.id === h);
   if (hit && !cur) { history.replaceState(null, "", location.pathname); openItem(hit); }
 }

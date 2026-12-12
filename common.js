@@ -134,7 +134,7 @@ T.wireBuyers = (root, after) => root.addEventListener("click", e => {
   else if (q) localStorage.setItem("brand.preview", q.slice(0, 40));
 })();
 T.brand = () => localStorage.getItem("brand.preview") || ((window.TRACKER_CONFIG || {}).brand || {}).name || "Rerack";
-T.tagline = () => ((window.TRACKER_CONFIG || {}).brand || {}).tagline || "Every item, every app, one rail.";
+T.tagline = () => ((window.TRACKER_CONFIG || {}).brand || {}).tagline || "Give your wardrobe a second rack.";
 function applyBrand() {
   const b = T.brand(), page = document.title.trim();
   document.title = page && page !== "-" ? `${page} – ${b}` : b;
@@ -142,7 +142,7 @@ function applyBrand() {
   document.querySelectorAll("[data-tagline]").forEach(e => { e.textContent = T.tagline(); });
   document.querySelectorAll(".logo").forEach(e => { e.textContent = b.trim()[0] || "R"; });
   const ic = document.querySelector("link[rel=icon]") || document.head.appendChild(Object.assign(document.createElement("link"), {rel: "icon"}));
-  ic.href = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#c9a46c"/><text x="32" y="45" font-family="Georgia,serif" font-size="38" font-weight="700" fill="#2a2420" text-anchor="middle">${b.trim()[0].toUpperCase().replace(/[<&]/, "")}</text></svg>`);
+  ic.href = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#161514"/><circle cx="50" cy="14" r="6" fill="#e8263f"/><text x="30" y="47" font-family="Archivo,Arial Black,Arial,sans-serif" font-size="40" font-weight="800" fill="#fff" text-anchor="middle">${b.trim()[0].toUpperCase().replace(/[<&]/, "")}</text></svg>`);
 }
 T.applyBrand = applyBrand;
 
@@ -155,7 +155,7 @@ const ICON = {
   ship: I('<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>'),
   msg: I('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),
 };
-const PAGES = [["index.html","Home","home"],["rail.html","Rail","rail"],["upload.html","Upload","up"],["shipping.html","Ship","ship","ship"],["messages.html","Messages","msg","msg"]];
+const PAGES = [["index.html","Home","home"],["rack.html","Rack","rail"],["upload.html","Upload","up"],["shipping.html","Ship","ship","ship"],["messages.html","Messages","msg","msg"]];
 function nav() {
   const here = location.pathname.split("/").pop() || "index.html";
   const el = document.createElement("nav"); el.className = "topnav";

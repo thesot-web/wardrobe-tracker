@@ -72,7 +72,7 @@ async function load() {
   }
   await T.signThumbs(rows.map(s => s.items && (s.items.photos || [])[s.items.cover || 0]));
   const open = rows.filter(s => !done(s)), finished = rows.filter(done).sort((a, b) => new Date(b.shipped_at) - new Date(a.shipped_at)).slice(0, 20);
-  $("#open").innerHTML = open.length ? open.map(card).join("") : `<div class="empty"><h2>Nothing to send or hand over</h2><p>When something sells it shows up here – Claude adds sales it finds in your email, and anything you mark sold on the rail lands here too.</p></div>`;
+  $("#open").innerHTML = open.length ? open.map(card).join("") : `<div class="empty"><h2>Nothing to send or hand over</h2><p>When something sells it shows up here – Claude adds sales it finds in your email, and anything you mark sold on the rack lands here too.</p></div>`;
   $("#done").innerHTML = finished.length ? finished.map(card).join("") : `<p class="sub">Nothing finished yet.</p>`;
 }
 async function update(id, row, msg) {

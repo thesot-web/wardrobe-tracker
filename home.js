@@ -35,25 +35,25 @@ async function load() {
 
   const cards = [
     todo(ship.count || 0, "you", "To ship or hand over", "Labels, addresses and pickups", "shipping.html", "Ship & pickups"),
-    todo(drafts, "you", `Draft${drafts > 1 ? "s" : ""} to review`, "Check the price and words, then approve", "rail.html?f=review", "Review"),
+    todo(drafts, "you", `Draft${drafts > 1 ? "s" : ""} to review`, "Check the price and words, then approve", "rack.html?f=review", "Review"),
     todo(msg.count || 0, "you", "Unread buyer messages", "Reply in the app itself", "messages.html", "Messages"),
-    todo(takedown, "you", "Sold – still listed elsewhere", "Type /takedown in Claude", "rail.html?f=action", "See items"),
-    todo(claude, "claude", "With Claude", "Being drafted or posted – type /list to do it now", "rail.html?f=claude", "See items"),
+    todo(takedown, "you", "Sold – still listed elsewhere", "Type /takedown in Claude", "rack.html?f=action", "See items"),
+    todo(claude, "claude", "With Claude", "Being drafted or posted – type /list to do it now", "rack.html?f=claude", "See items"),
   ].join("");
   $("#hTodo").innerHTML = cards || `<div class="todo done"><span class="t"><b>All caught up</b><small>Nothing needs you right now.</small></span></div>`;
 
   const recent = [...sold].sort((a, b) => String(b.sold_date || b.updated_at).localeCompare(String(a.sold_date || a.updated_at))).slice(0, 5);
   const newest = [...unsold].sort((a, b) => (b.n || 0) - (a.n || 0)).slice(0, 6);
   await T.signThumbs([...recent, ...newest].map(i => (i.photos || [])[i.cover || 0]));
-  $("#hSales").innerHTML = recent.length ? recent.map(i => `<a class="row-card" href="rail.html#${esc(i.id)}">
+  $("#hSales").innerHTML = recent.length ? recent.map(i => `<a class="row-card" href="rack.html#${esc(i.id)}">
       <div class="mini">${T.img((i.photos || [])[i.cover || 0])}</div>
       <div><b>${esc(i.title || "Item")}</b><p class="meta">Sold on ${esc(NAME[i.sold_on] || i.sold_on)}${i.sold_date ? " · " + esc(new Date(i.sold_date).toLocaleDateString("en-AU", {day: "numeric", month: "short"})) : ""}</p>
       <p class="amt">${esc(money(num(i.sold_price) || 0))}</p></div></a>`).join("")
     : `<div class="empty">No sales yet. They'll show up here.</div>`;
-  $("#hNew").innerHTML = newest.map(i => `<a class="mini-card" href="rail.html#${esc(i.id)}">
+  $("#hNew").innerHTML = newest.map(i => `<a class="mini-card" href="rack.html#${esc(i.id)}">
       <div class="ph">${T.img((i.photos || [])[i.cover || 0]) || "No photo"}</div>
       <b>${esc(i.title || i.brand || "New upload")}</b><span>${num(i.price) ? esc(money(num(i.price))) : ""}${i.size ? " · " + esc(i.size) : ""}</span></a>`).join("")
-    || `<div class="empty">Nothing on the rail yet.</div>`;
+    || `<div class="empty">Nothing on the rack yet.</div>`;
   await T.runsReady; claudeLine();
 }
 T.boot(() => { hello(); T.onReturn(load); load(); });
