@@ -22,7 +22,7 @@ This is **read-only on every platform**:
 
    Write each one with `python3 tools/sb.py set-stats <id> <app> views=N likes=N [offers=N]`. Leave out any number that app doesn't show; don't guess.
 
-3. **Messages.** Open each app's inbox. For each conversation:
+3. **Messages and offers.** Open each app's inbox, and also its **offers list**, because some offers arrive without a chat message: Depop `depop.com/sellinghub/offers/`, eBay My eBay › Selling › Offers, Vinted offers in the inbox. Record an offer with no chat the same way, using that offer's own URL as the thread URL (the site's Offers page links straight to it). Read only: never accept, decline or counter. For each conversation:
    - **Match it to an item** using the listing it's about. If it can't be matched clearly, skip it.
    - **Record it:**
      ```

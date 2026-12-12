@@ -153,9 +153,10 @@ const ICON = {
   rail: I('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
   up: I('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'),
   ship: I('<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>'),
+  offer: I('<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'),
   msg: I('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),
 };
-const PAGES = [["index.html","Home","home"],["rack.html","Rack","rail"],["upload.html","Upload","up"],["shipping.html","Ship","ship","ship"],["messages.html","Messages","msg","msg"]];
+const PAGES = [["index.html","Home","home"],["rack.html","Rack","rail"],["upload.html","Upload","up"],["shipping.html","Ship","ship","ship"],["messages.html","Messages","msg","msg"],["offers.html","Offers","offer","offer"]];
 function nav() {
   const here = location.pathname.split("/").pop() || "index.html";
   const el = document.createElement("nav"); el.className = "topnav";
@@ -169,11 +170,13 @@ function nav() {
 }
 async function badges() {
   const set = (k, n) => { const e = document.querySelector(`[data-nb="${k}"]`); if (e) { e.textContent = n; e.hidden = !n; } };
-  const [s, m] = await Promise.all([
+  const [s, m, o] = await Promise.all([
     T.sb.from("shipments").select("id", {count: "exact", head: true}).not("status", "in", "(shipped,picked_up)"),
     // Only unread messages on unsold items count; sold items' threads are archived.
-    T.sb.from("messages").select("id, items!inner(sold_on)", {count: "exact", head: true}).eq("unread", true).is("items.sold_on", null)]);
-  set("ship", s.count || 0); set("msg", m.count || 0);
+    T.sb.from("messages").select("id, items!inner(sold_on)", {count: "exact", head: true}).eq("unread", true).is("items.sold_on", null),
+    // Offers on unsold items where the buyer spoke last.
+    T.sb.from("messages").select("id, items!inner(sold_on)", {count: "exact", head: true}).not("offer", "is", null).eq("last_from", "buyer").is("items.sold_on", null)]);
+  set("ship", s.count || 0); set("msg", m.count || 0); set("offer", o.count || 0);
 }
 T.badges = badges;
 

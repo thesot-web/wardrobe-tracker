@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Offers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=202612122200">
+</head>
+<body>
+<section data-page hidden>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div><h1>Offers</h1><p class="sub">Every offer on every app, side by side. Tap an offer to answer it in the app.</p></div>
+  </div>
+  <div class="stats" id="stats"></div>
+</div></header>
+<main class="band"><div class="wrap">
+  <div class="bar"><input id="q" type="search" placeholder="Search item, brand or buyer…" aria-label="Search offers">
+    <select id="app" aria-label="Filter by app"></select><select id="sort" aria-label="Sort offers"></select></div>
+  <div class="bar" id="chips"></div>
+  <div id="list"><p class="sub">Loading…</p></div>
+</div></main>
+</section>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="config.js?v=202612122200"></script>
+<script src="common.js?v=202612122200"></script>
+<script src="offers.js?v=202612122200"></script>
+</body>
+</html>
