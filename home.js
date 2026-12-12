@@ -40,7 +40,7 @@ async function load() {
     todo(takedown, "you", "Sold – still listed elsewhere", "Type /takedown in Claude", "rack.html?f=action", "See items"),
     todo(claude, "claude", "With Claude", "Being drafted or posted – type /list to do it now", "rack.html?f=claude", "See items"),
   ].join("");
-  $("#hTodo").innerHTML = cards || `<div class="todo done"><div class="mascot done-mascot" aria-hidden="true"></div><span class="t"><b>All caught up</b><small>Nothing needs you right now.</small></span></div>`;
+  $("#hTodo").innerHTML = cards || `<div class="todo done"><img class="done-mascot" src="assets/mascot.png" alt=""><span class="t"><b>All caught up</b><small>Nothing needs you right now.</small></span></div>`;
 
   const recent = [...sold].sort((a, b) => String(b.sold_date || b.updated_at).localeCompare(String(a.sold_date || a.updated_at))).slice(0, 5);
   const newest = [...unsold].sort((a, b) => (b.n || 0) - (a.n || 0)).slice(0, 6);

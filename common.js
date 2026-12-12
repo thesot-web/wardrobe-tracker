@@ -159,7 +159,7 @@ const PAGES = [["index.html","Home","home"],["rack.html","Rack","rail"],["upload
 function nav() {
   const here = location.pathname.split("/").pop() || "index.html";
   const el = document.createElement("nav"); el.className = "topnav";
-  el.innerHTML = `<div class="wrap"><a class="brand" href="index.html"><span class="mark" aria-hidden="true"></span><span data-brand>${T.esc(T.brand())}</span></a>
+  el.innerHTML = `<div class="wrap"><a class="brand" href="index.html"><img class="mark" src="assets/head-cream.png" alt=""><span data-brand>${T.esc(T.brand())}</span></a>
     <div class="links">${PAGES.map(([h, l, ic, b]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ""}>${ICON[ic]}<span>${l}</span>${b ? `<span class="nb" data-nb="${b}" hidden></span>` : ""}</a>`).join("")}</div>
     <div class="side"><span class="claude-status"></span><button class="ghost sm" id="logout">Sign out</button></div></div>`;
   document.body.prepend(el);

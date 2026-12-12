@@ -117,7 +117,12 @@ let (bg2, ink2) = colours(walker)
 let body = extract(walker, flip(walker, 240, 100, 760, 920), bg: bg2, ink: ink2, green: green)
 
 save(scaled(head, height: 400), "assets/head.png")
+// Cream head for the green nav bar.
+save(scaled(extract(lockup, flip(lockup, 140, 370, 420, 700), bg: bg, ink: ink, green: [255, 253, 246], skip: flip(lockup, 388, 478, 420, 700)), height: 120), "assets/head-cream.png")
 save(scaled(body, height: 720), "assets/mascot.png")
+// Cream copy of the walking mascot for the green brand hero on Home and the landing page.
+let creamInk: [UInt8] = [255, 253, 246]
+save(scaled(extract(walker, flip(walker, 240, 100, 760, 920), bg: bg2, ink: ink2, green: creamInk), height: 720), "assets/mascot-cream.png")
 let cream: [UInt8] = [251, 247, 236]
 save(fit(head, size: 64, inset: 0.06, bg: cream, radius: 14), "assets/favicon.png")
 save(fit(head, size: 180, inset: 0.1, bg: cream, radius: 0), "assets/apple-touch-icon.png")

@@ -7,25 +7,25 @@
 <title>-</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=202612121900">
+<link rel="stylesheet" href="styles.css?v=202612122030">
 </head>
 <body>
 
 <!-- Public landing (signed out) -->
 <div id="landing" hidden>
-  <header class="lp-top"><div class="wrap"><span class="brand"><span class="mark" aria-hidden="true"></span><span data-brand></span></span></div></header>
-  <section class="lp-hero"><div class="wrap lp-grid">
+  <section class="brand-hero">
+    <h1 class="bh-word" data-brand>rerack</h1>
+    <div class="bh-art"><img class="bh-img" src="assets/mascot-cream.png" alt="The Rerack mascot carrying a stack of folded clothes"></div>
+    <a class="bh-down" href="#about" aria-label="Scroll to find out more"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></a>
+  </section>
+  <section class="lp-hero" id="about"><div class="wrap lp-grid">
     <div>
       <p class="eyebrow">For resellers</p>
-      <h1 class="lp-title" data-brand></h1>
-      <p class="lp-lead" data-tagline></p>
+      <h2 class="lp-title" data-tagline></h2>
       <p class="lp-sub">Upload an item once. Your listing assistant writes it, prices it and posts it to Depop, Vinted, Facebook Marketplace and eBay. Then it keeps track of buyers, sales, shipping and takedowns, all in one place.</p>
       <div class="lp-apps"><span>Depop</span><span>Vinted</span><span>Marketplace</span><span>eBay</span></div>
     </div>
-    <div class="lp-side">
-      <div class="mascot lp-mascot" role="img" aria-label="The Rerack mascot walking with a stack of folded clothes"></div>
-      <div id="signin" class="lp-signin"></div>
-    </div>
+    <div id="signin" class="lp-signin"></div>
   </div></section>
   <section class="band"><div class="wrap">
     <div class="features">
@@ -38,10 +38,15 @@
 </div>
 
 <!-- Home (signed in) -->
-<main class="band" data-page hidden><div class="wrap">
+<div data-page hidden>
+  <section class="brand-hero">
+    <h1 class="bh-word" data-brand>rerack</h1>
+    <div class="bh-art"><img class="bh-img" src="assets/mascot-cream.png" alt="The Rerack mascot carrying a stack of folded clothes"></div>
+    <a class="bh-down" href="#home" aria-label="Scroll to your dashboard"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></a>
+  </section>
+<main class="band" id="home"><div class="wrap">
   <div class="home-head">
-    <div class="mascot home-mascot" aria-hidden="true"></div>
-    <div class="home-hello"><p class="eyebrow" id="hDate"></p><h1 id="hHello">Welcome back</h1><p class="sub" id="hClaude"></p></div>
+    <div class="home-hello"><p class="eyebrow" id="hDate"></p><h2 class="big hello" id="hHello">Welcome back</h2><p class="sub" id="hClaude"></p></div>
     <a class="btn pri" href="upload.html">+ Upload item</a>
   </div>
   <div class="stats" id="hStats"></div>
@@ -52,11 +57,12 @@
     <section><div class="sec-row"><h3 class="sec">Newest on the rack</h3><a href="rack.html">Open the rack →</a></div><div class="mini-grid" id="hNew"></div></section>
   </div>
 </div></main>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612121900"></script>
-<script src="common.js?v=202612121900"></script>
-<script src="home.js?v=202612121900"></script>
+<script src="config.js?v=202612122030"></script>
+<script src="common.js?v=202612122030"></script>
+<script src="home.js?v=202612122030"></script>
 </body>
 </html>

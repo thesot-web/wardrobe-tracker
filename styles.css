@@ -95,14 +95,14 @@ textarea{min-height:140px;resize:vertical;line-height:1.5}
 @media(prefers-reduced-motion:reduce){.tag,.toast{transition:none}.tag:hover{transform:none}}
 
 /* ---- shared nav + bits (phase 2/3) ---- */
-.topnav{position:sticky;top:0;z-index:5;background:var(--brand);color:var(--onBrand);padding:8px max(4vw,16px)}
+.topnav{position:sticky;top:0;z-index:5;background:#25644b;color:#fffdf6;padding:8px max(4vw,16px)}
 .topnav .wrap{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.topnav .brand{font:700 22px/1 Fredoka,sans-serif;color:var(--onBrand);text-decoration:none}
+.topnav .brand{font:700 22px/1 Fredoka,sans-serif;color:#fffdf6;text-decoration:none}
 .topnav .links{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
-.topnav a:not(.brand){color:var(--bg);text-decoration:none;font-weight:600;font-size:15px;padding:10px 12px;border-radius:999px;display:inline-flex;gap:6px;align-items:center}
-.topnav a[aria-current=page]{background:color-mix(in srgb,var(--bg) 18%,transparent)}
+.topnav a:not(.brand){color:#fffdf6;text-decoration:none;font-weight:600;font-size:15px;padding:10px 12px;border-radius:999px;display:inline-flex;gap:6px;align-items:center}
+.topnav a[aria-current=page]{background:color-mix(in srgb,#fffdf6 18%,transparent)}
 .topnav .nb{background:var(--warn);color:#fff;font-size:12px;min-width:20px;height:20px;border-radius:999px;display:inline-grid;place-items:center;padding:0 6px}
-.topnav button{border-color:color-mix(in srgb,var(--bg) 40%,transparent);color:var(--bg);background:transparent}
+.topnav button{border-color:color-mix(in srgb,#fffdf6 40%,transparent);color:#fffdf6;background:transparent}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:2px solid var(--ink);border-radius:999px;font-weight:600;text-decoration:none;color:var(--ink);background:var(--card)}
 .btn.pri{background:var(--brand);border-color:var(--brand);color:var(--onBrand)}.btn.ghost{border-color:var(--line)}
 button.sm,.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
@@ -225,7 +225,7 @@ details.item-msgs[open]>summary{margin-bottom:12px}
 
 /* ---------- New pages, original look: nav extras, phone tab bar, landing, Home ---------- */
 .topnav .brand{display:inline-flex;align-items:center;gap:8px}
-.mark{display:inline-block;width:30px;height:36px;background:currentColor;-webkit-mask:url(assets/head.png) center/contain no-repeat;mask:url(assets/head.png) center/contain no-repeat;flex:none}
+.mark{display:block;width:auto;height:34px;flex:none}
 .mascot{background:var(--brand);-webkit-mask:url(assets/mascot.png) center/contain no-repeat;mask:url(assets/mascot.png) center/contain no-repeat;aspect-ratio:483/813}
 [data-brand]{text-transform:lowercase}
 .topnav .links svg{width:18px;height:18px;flex:none}
@@ -233,7 +233,7 @@ details.item-msgs[open]>summary{margin-bottom:12px}
 .topnav .side{display:flex;gap:12px;align-items:center;margin-left:auto;min-width:0}
 @media(max-width:700px){
   body:has(.topnav){padding-bottom:calc(70px + env(safe-area-inset-bottom))}
-  .topnav .links{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(5,1fr);gap:0;background:var(--brand);padding:6px 4px calc(6px + env(safe-area-inset-bottom));border-top:3px solid var(--ink)}
+  .topnav .links{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(5,1fr);gap:0;background:#25644b;padding:6px 4px calc(6px + env(safe-area-inset-bottom));border-top:3px solid var(--ink)}
   .topnav .links a:not(.brand){flex-direction:column;gap:3px;font-size:11px;padding:6px 2px;border-radius:10px;position:relative}
   .topnav .links svg{width:22px;height:22px}
   .topnav .nb{position:absolute;top:0;left:calc(50% + 6px)}
@@ -246,7 +246,7 @@ details.item-msgs[open]>summary{margin-bottom:12px}
 .lp-hero{background:var(--kraft2);border-bottom:3px solid var(--brand);padding:clamp(28px,6vw,72px) max(4vw,16px)}
 .lp-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr);gap:clamp(24px,5vw,56px);align-items:center}
 @media(max-width:820px){.lp-grid{grid-template-columns:minmax(0,1fr)}}
-.lp-title{font-size:clamp(44px,8vw,88px)}
+.lp-title{font-size:clamp(30px,4.6vw,54px)}
 .lp-lead{font-size:clamp(19px,2.2vw,24px);font-weight:700;margin:14px 0 8px}
 .lp-sub{color:var(--mute);font-size:17px;max-width:56ch;margin:0}
 .lp-apps{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
@@ -288,11 +288,22 @@ details.item-msgs[open]>summary{margin-bottom:12px}
 
 /* ---------- Rerack mascot placements ---------- */
 .topnav .brand,.lp-top .brand{gap:10px}
-.lp-side{display:grid;gap:18px;justify-items:center}
-.lp-mascot{width:min(220px,60%)}
 .lp-signin{width:100%}
-@media(max-width:820px){.lp-mascot{width:140px}}
 .home-head .home-hello{margin-right:auto}
-.home-mascot{width:64px;flex:none}
 .todo.done{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"m t"}
 .done-mascot{grid-area:m;width:48px}
+
+/* ---------- Brand hero: big cream wordmark on green, mascot underneath; fills the first screen ---------- */
+.brand-hero{--navH:60px;container-type:inline-size;position:relative;display:flex;flex-direction:column;align-items:center;height:calc(100svh - var(--navH));min-height:440px;padding:clamp(12px,2.5vw,36px) 2vw 0;background:#25644b;color:#fffdf6;overflow:hidden;text-align:center}
+#landing .brand-hero{--navH:0px}
+.bh-word{font:700 clamp(96px,33vw,640px)/.8 Fredoka,system-ui,sans-serif;font-size:clamp(96px,33cqi,640px);letter-spacing:-.035em;color:#fffdf6;margin:0;white-space:nowrap}
+.bh-art{flex:1 1 auto;min-height:180px;display:flex;justify-content:center;align-items:flex-end;margin-top:clamp(-36px,-2.5vw,-8px);}
+.bh-art{position:relative;align-self:stretch}
+.bh-img{position:absolute;left:50%;bottom:clamp(14px,2vw,28px);transform:translateX(-50%);height:calc(100% - clamp(14px,2vw,28px));max-height:520px;width:auto}
+.bh-down{position:absolute;right:max(3vw,14px);bottom:max(3vw,14px);display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:2px solid #fffdf6;color:#fffdf6}
+.bh-down svg{width:24px;height:24px}
+#home,#about{scroll-margin-top:var(--navH,60px)}
+.hello{font-size:clamp(32px,5vw,48px)}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+@media(max-width:700px){.brand-hero{height:calc(100svh - 56px - 70px - env(safe-area-inset-bottom))}#landing .brand-hero{height:100svh}}
+@media(max-width:600px){.bh-art{min-height:200px}}
