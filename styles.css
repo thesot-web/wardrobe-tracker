@@ -49,9 +49,9 @@ button.ghost{border-color:var(--line)}button:disabled{opacity:.5;cursor:default}
 .pill.take_down{border-color:var(--warn);color:var(--warn)}.pill.take_down::before{opacity:1}
 .pill.removed{text-decoration:line-through}
 /* platform pills, in each app's own brand colour */
-.pill.app{border-color:transparent;color:#fff}.pill.app::before{display:none}
-.pill.app-depop{background:#ff2300}.pill.app-vinted{background:#007782}
-.pill.app-ebay{background:#f5af02;color:#1c1c1c}.pill.app-fb{background:#1877f2}
+.pill.plat{border-color:transparent;color:#fff}.pill.plat::before{display:none}
+.pill.plat-depop{background:#ff2300}.pill.plat-vinted{background:#007782}
+.pill.plat-ebay{background:#f5af02;color:#1c1c1c}.pill.plat-fb{background:#1877f2}
 
 .empty{border:2px dashed var(--line);border-radius:14px;padding:32px;text-align:center;color:var(--mute)}
 .empty h2{color:var(--ink);margin-bottom:8px}
@@ -329,7 +329,7 @@ details.item-msgs[open]>summary{margin-bottom:12px}
 .offer-card.flat .offer-row{grid-template-columns:56px minmax(0,1.4fr) minmax(130px,.9fr) auto}
 .offer-card.flat .offer-row .mini{width:56px;height:70px}
 .offer-row:hover{background:color-mix(in srgb,var(--brand) 6%,var(--card))}
-.offer-row .who{display:grid;gap:3px}.offer-row .who .it{font-size:15px}
+.offer-row .who{display:grid;gap:5px;justify-items:start;padding:0;border-radius:0;font:inherit;text-transform:none;letter-spacing:0;white-space:normal}.offer-row .who .it{font-size:15px}
 .offer-row .who small,.offer-row .amt-col small{color:var(--mute);font-size:12.5px}
 .offer-row .amt-col{display:grid;gap:4px}
 .offer-row .amt{margin:0;color:var(--brand);font-size:22px}
