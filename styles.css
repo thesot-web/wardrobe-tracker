@@ -216,3 +216,5 @@ details.item-msgs[open]>summary{margin-bottom:12px}
 .sold-sec>summary::after{content:" ▾";color:var(--mute)}.sold-sec[open]>summary::after{content:" ▴"}
 .tag.sold{opacity:.8}.tag.sold .ph{filter:grayscale(.5)}
 .item-msgs.archived{opacity:.75}
+.ph,.mini,.big-ph{position:relative;overflow:hidden}
+.ph>img,.mini>img,.big-ph>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}

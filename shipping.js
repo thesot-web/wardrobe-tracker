@@ -27,9 +27,9 @@ function due(d) {
   return days < 0 ? `<b class="late">Overdue by ${-days} day${days < -1 ? "s" : ""}</b>` : days === 0 ? `<b class="late">Ship today</b>` : `Ship within ${days} day${days > 1 ? "s" : ""}`;
 }
 function pickupCard(s) {
-  const it = s.items || {}, ph = T.urls[(it.photos || [])[it.cover || 0]], open = !done(s);
+  const it = s.items || {}, cv = (it.photos || [])[it.cover || 0], open = !done(s);
   return `<div class="ship pickup${open ? "" : " shipped"}" data-id="${s.id}">
-    <div class="big-ph" style="${ph ? `background-image:url('${esc(ph)}')` : ""}">${ph ? "" : "No photo"}</div>
+    <div class="big-ph">${cv ? T.img(cv) : "No photo"}</div>
     <div class="body">
       <div class="meta"><span class="kind">PICKUP</span> Sold on ${esc(NAME[s.platform] || s.platform)} · ${open ? "waiting for the buyer" : "picked up " + esc(T.ago(s.shipped_at))}</div>
       <h2>#${esc(it.n ?? "?")} ${esc(it.title || "")}</h2>
@@ -41,10 +41,10 @@ function pickupCard(s) {
 }
 function card(s) {
   if (s.kind === "pickup") return pickupCard(s);
-  const it = s.items || {}, ph = T.urls[(it.photos || [])[it.cover || 0]], label = safeUrl(s.label_url), open = !done(s);
+  const it = s.items || {}, cv = (it.photos || [])[it.cover || 0], label = safeUrl(s.label_url), open = !done(s);
   const steps = STEPS.map(([k, l], i) => `<span class="step${STEPS.findIndex(x => x[0] === s.status) >= i ? " on" : ""}">${l}</span>`).join("");
   return `<div class="ship${open ? "" : " shipped"}" data-id="${s.id}">
-    <div class="big-ph" style="${ph ? `background-image:url('${esc(ph)}')` : ""}">${ph ? "" : "No photo"}</div>
+    <div class="big-ph">${cv ? T.img(cv) : "No photo"}</div>
     <div class="body">
       <div class="meta">Sold on ${esc(NAME[s.platform] || s.platform)} · ${open ? due(s.ship_by) : "shipped " + esc(T.ago(s.shipped_at))}</div>
       <h2>#${esc(it.n ?? "?")} ${esc(it.title || "")}</h2>
@@ -70,7 +70,7 @@ async function load() {
     const {data: ms} = await T.sb.from("messages").select("item_id,buyer,thread_url,at").eq("platform", "vinted").in("item_id", vids);
     (ms || []).forEach(m => (vthreads[m.item_id] = vthreads[m.item_id] || []).push(m));
   }
-  await T.sign(rows.map(s => s.items && (s.items.photos || [])[s.items.cover || 0]));
+  await T.signThumbs(rows.map(s => s.items && (s.items.photos || [])[s.items.cover || 0]));
   const open = rows.filter(s => !done(s)), finished = rows.filter(done).sort((a, b) => new Date(b.shipped_at) - new Date(a.shipped_at)).slice(0, 20);
   $("#open").innerHTML = open.length ? open.map(card).join("") : `<div class="empty"><h2>Nothing to send or hand over</h2><p>When something sells it shows up here – Claude adds sales it finds in your email, and anything you mark sold on the rail lands here too.</p></div>`;
   $("#done").innerHTML = finished.length ? finished.map(card).join("") : `<p class="sub">Nothing finished yet.</p>`;
@@ -97,6 +97,7 @@ T.boot(() => {
       update(s.id, {status: "shipped", tracking: tr.trim() || s.tracking}, "Shipped ✓ – the address has been cleared");
     }
   });
+  T.onReturn(load);
   load();
 });
 })();

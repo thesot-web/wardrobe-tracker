@@ -7,7 +7,7 @@
 <title>Messages – Wardrobe Clear-out</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=202612121043">
+<link rel="stylesheet" href="styles.css?v=202612121151">
 </head>
 <body>
 <main class="band" data-page hidden><div class="wrap narrow">
@@ -18,8 +18,8 @@
 </div></main>
 <div class="toast" id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612121043"></script>
-<script src="common.js?v=202612121043"></script>
+<script src="config.js?v=202612121151"></script>
+<script src="common.js?v=202612121151"></script>
 <script>
 (() => {
 const {$, esc} = T;
@@ -35,7 +35,7 @@ async function load() {
   (data || []).forEach(m => { const k = m.item_id || "?"; if (!by.has(k)) by.set(k, {it: m.items || {}, ms: []}); by.get(k).ms.push(m); });
   // Items with new messages first, then most recent activity.
   groups = [...by.values()].sort((a, b) => (b.ms.some(m => m.unread) - a.ms.some(m => m.unread)) || (new Date(b.ms[0].at || 0) - new Date(a.ms[0].at || 0)));
-  await T.sign(groups.map(g => (g.it.photos || [])[g.it.cover || 0]));
+  await T.signThumbs(groups.map(g => (g.it.photos || [])[g.it.cover || 0]));
   render();
 }
 function renderBar() {
@@ -47,10 +47,10 @@ function render() {
   const list = groups.filter(F.find(f => f[0] === only)[2]);
   if (groups.length && !list.length) { $("#list").innerHTML = `<p class="sub">${only === "archived" ? "No sold items with messages." : "Nothing here – conversations for sold items are under Archived."}</p>`; return; }
   if (!groups.length) { $("#list").innerHTML = `<div class="empty"><h2>No messages yet</h2><p>When Claude checks the apps, buyer messages show up here, grouped by item and app.</p></div>`; return; }
-  $("#list").innerHTML = list.map((g, n) => { const it = g.it, ph = T.urls[(it.photos || [])[it.cover || 0]], u = g.it.sold_on ? 0 : g.ms.filter(m => m.unread).length;
+  $("#list").innerHTML = list.map((g, n) => { const it = g.it, cv = (it.photos || [])[it.cover || 0], u = g.it.sold_on ? 0 : g.ms.filter(m => m.unread).length;
     const apps = [...new Set(g.ms.map(m => T.NAME[m.platform] || m.platform))].join(", "), a = arch(g);
     return `<details class="item-msgs${u ? " unread" : ""}${a ? " archived" : ""}"${!a && n < 3 && (u || n === 0) ? " open" : ""}><summary>
-        <div class="mini" style="${ph ? `background-image:url('${esc(ph)}')` : ""}"></div>
+        <div class="mini">${T.img(cv)}</div>
         <div class="body"><b>#${esc(it.n ?? "?")} ${esc(it.title || "Item")}</b>${it.sold_on ? ` <span class="flag">SOLD on ${esc(T.NAME[it.sold_on] || it.sold_on)}</span>` : ""}
           <div class="meta">${g.ms.length} buyer${g.ms.length > 1 ? "s" : ""}${u ? ` · <b>${u} new</b>` : ""} · ${esc(apps)}</div>
           ${T.bestOffer(g.ms) ? `<div class="meta">Best offer ${esc(T.money(T.bestOffer(g.ms)))}${T.num(it.price) ? " · asking " + esc(T.money(T.num(it.price))) : ""}</div>` : ""}
@@ -65,6 +65,7 @@ T.boot(() => {
     if (item) $("#list").querySelector(`[data-readall="${CSS.escape(item)}"]`)?.remove();
     renderBar();
   });
+  T.onReturn(load);
   load();
 });
 })();

@@ -22,6 +22,7 @@ Commands:
   sb.py delete-item <item-id>
   sb.py queue                                  items uploaded (to draft) or approved (to post)
   sb.py fetch-photos <item-id> <dir>           download photos (+ TAG-not-for-listing.jpg)
+  sb.py make-thumbs                            create missing 400px thumbs (thumbs/<path>) for the site
   sb.py drop-tag <item-id>                     delete the tag photo after reading it
   sb.py set-stage <item-id> <stage> [note]     uploaded|draft|approved|posting|listed|discarded
   sb.py shipments                              open shipments
@@ -35,7 +36,7 @@ ITEM FORMAT (JSON) – same field names as the old claude.ai tracker:
    "plat": {"depop": {"s": "live", "url": "..."}, ...}}
   Old status words are accepted (todo, remove, ended) and converted.
 """
-import hashlib, json, os, re, sys, urllib.error, urllib.parse, urllib.request
+import hashlib, json, os, re, subprocess, sys, tempfile, urllib.error, urllib.parse, urllib.request
 from datetime import date, datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -113,7 +114,19 @@ def upload_photo(item_id, path, idx, prefix=""):
     key = "%s/%s%02d-%s.jpg" % (item_id, prefix, idx + 1, hashlib.sha256(blob).hexdigest()[:10])
     req("POST", "/storage/v1/object/photos/" + key, raw=blob, ctype="image/jpeg",
         headers={"x-upsert": "true"})
+    upload_thumb(key, blob)
     return key
+
+
+def upload_thumb(key, blob):
+    """400px JPEG at thumbs/<key> for the site's cards (Supabase free plan has no image resizing)."""
+    with tempfile.TemporaryDirectory() as d:
+        src, out = os.path.join(d, "in"), os.path.join(d, "out.jpg")
+        open(src, "wb").write(blob)
+        subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "70", "-Z", "400", src, "--out", out],
+                       check=True, capture_output=True)
+        req("POST", "/storage/v1/object/photos/thumbs/" + key, raw=open(out, "rb").read(), ctype="image/jpeg",
+            headers={"x-upsert": "true"})
 
 
 def upsert_item(it):
@@ -257,6 +270,18 @@ def main(a):
         if it["tag_photo"]:
             out = os.path.join(a[2], "TAG-not-for-listing.jpg")
             open(out, "wb").write(req("GET", "/storage/v1/object/photos/" + it["tag_photo"], binary=True)); print(out)
+    elif c == "make-thumbs":
+        # Backfill thumbs/<path> for every item photo that doesn't have one yet (safe to re-run).
+        have = set()
+        for folder in {p.split("/")[0] for it in rest("GET", "items", "?select=photos") for p in (it["photos"] or [])}:
+            for o in req("POST", "/storage/v1/object/list/photos", {"prefix": "thumbs/" + folder, "limit": 1000}) or []:
+                have.add(folder + "/" + o["name"])
+        made = 0
+        for it in rest("GET", "items", "?select=photos"):
+            for p in it["photos"] or []:
+                if p in have: continue
+                upload_thumb(p, req("GET", "/storage/v1/object/photos/" + p, binary=True)); made += 1
+        print("thumbs created:", made)
     elif c == "drop-tag":
         it = rest("GET", "items", "?select=tag_photo&id=eq." + q(a[1]))[0]
         if it["tag_photo"]:

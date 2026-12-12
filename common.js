@@ -16,26 +16,51 @@ const T = window.T = {
 T.toast = t => { const e = T.$("#toast"); if (!e) return; e.textContent = t; e.classList.add("on"); clearTimeout(T.toast.t); T.toast.t = setTimeout(() => e.classList.remove("on"), 2600); };
 T.copy = async t => { try { await navigator.clipboard.writeText(t); T.toast("Copied"); } catch (e) { T.toast("Copy blocked – select the text instead"); } };
 
-// Signed photo URLs (private bucket), cached for the page's life.
+// Signed photo URLs (private bucket, valid 1 h). T.signedAt marks the oldest; returning to the tab re-signs after 50 min.
+T.signedAt = 0;
 T.sign = async paths => {
   const need = [...new Set(paths)].filter(p => p && !T.urls[p]);
   if (!need.length) return;
   const {data} = await T.sb.storage.from("photos").createSignedUrls(need, 3600);
   (data || []).forEach(d => { if (d.signedUrl) T.urls[d.path] = d.signedUrl; });
+  T.signedAt = T.signedAt || Date.now();
 };
-// Resize to max 1600px JPEG before upload (also turns iPhone HEIC into JPEG where the browser can read it).
-T.shrink = async file => {
-  try { const bmp = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+// Cards use 400px thumbs (thumbs/<path>, ~35 KB) instead of the ~600 KB originals.
+T.signThumbs = paths => T.sign(paths.filter(Boolean).map(p => "thumbs/" + p));
+// <img> for a card: lazy-loaded thumb; if the thumb is missing, falls back to the full photo.
+T.img = path => {
+  const u = path && T.urls["thumbs/" + path];
+  return path ? `<img src="${T.esc(u || "")}" data-full="${T.esc(path)}" alt="" loading="lazy" decoding="async" onerror="T.fullPhoto(this)">` : "";
+};
+T.fullPhoto = async el => {
+  el.onerror = null; const p = el.dataset.full;
+  await T.sign([p]); if (T.urls[p]) el.src = T.urls[p];
+};
+// Resize to max px JPEG before upload (also turns iPhone HEIC into JPEG where the browser can read it).
+T.shrink = async (file, max = 1600, q = .86) => {
+  try { const bmp = await createImageBitmap(file), k = Math.min(1, max / Math.max(bmp.width, bmp.height));
     const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
     c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
-    return await new Promise(r => c.toBlob(r, "image/jpeg", .86));
+    return await new Promise(r => c.toBlob(r, "image/jpeg", q));
   } catch (e) { return file; }
 };
 T.upload = async (path, file) => {
   const {error} = await T.sb.storage.from("photos").upload(path, await T.shrink(file), {contentType: "image/jpeg", upsert: true});
   if (error) throw error;
+  // The thumb is a nice-to-have: cards fall back to the full photo if it's missing.
+  try { await T.sb.storage.from("photos").upload("thumbs/" + path, await T.shrink(file, 400, .7), {contentType: "image/jpeg", upsert: true}); } catch (e) {}
   return path;
 };
+// Coming back to a tab left open: refresh the data (and re-sign photos once the URLs are near expiry).
+let lastLoad = Date.now(), onReturn = null;
+T.onReturn = fn => { onReturn = fn; };
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !T.sb || Date.now() - lastLoad < 60e3) return;
+  if (T.signedAt && Date.now() - T.signedAt > 50 * 60e3) { T.urls = {}; T.signedAt = 0; }
+  lastLoad = Date.now();
+  badges(); loadRuns();
+  if (onReturn) onReturn();
+});
 
 // ---------- Buyers: per-app tabs, one drop-down per buyer (item sheet + Messages page) ----------
 const byTime = (a, b) => new Date(b.at || 0) - new Date(a.at || 0);
@@ -140,8 +165,8 @@ T.nextSync = () => {
 };
 T.time = t => t.toLocaleTimeString("en-AU", {hour: "numeric", minute: "2-digit"}) + (t.toDateString() === new Date().toDateString() ? "" : " tomorrow");
 T.claudeNext = () => T.syncScheduled()
-  ? `on Claude's next run (≈ ${T.time(T.nextSync())}), or say “process the queue” in the Claude desktop app to do it now`
-  : `when you say “process the queue” in the Claude desktop app (automatic runs aren't set up yet)`;
+  ? `on Claude's next run (≈ ${T.time(T.nextSync())}), or type /list in the Claude desktop app to do it now`
+  : `when you type /list in the Claude desktop app (automatic runs aren't set up yet)`;
 async function loadRuns() {
   const {data} = await T.sb.from("runs").select("*").order("started_at", {ascending: false}).limit(30);
   T.runs = data || [];

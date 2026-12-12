@@ -18,5 +18,8 @@
 **Live URL:** `https://www.ebay.com.au/itm/<item id>`
 
 **Traps:**
+- Men's shirts: sell-similar from 138001748493 (Casual Shirts). Enter the tracker price as "Item price" (eBay adds the buyer fee on top); very good = Pre-owned - Excellent, good = Pre-owned - Good; shirts use the 500 g satchel.
+- Copied item specifics carry over (fit, pattern, neckline, fabric): press "Show more" and correct or clear each. Material is multi-select, so press Escape after picking.
+- Changing the brand or price reloads the delivery panel for a few seconds and clicks on it are lost. Set delivery last and check "Shipping only" is selected.
 - Sell-similar resets delivery to "Shipping and local pickup" (250 g satchel). Re-select shipping only.
 - **Take down after a sale:** `/sl/end?itemId=` and Seller Hub (`/sh/lst/active`) don't work (they redirect). Go to https://www.ebay.com.au/mys/active, open the item's "More options" (⌄ next to Sell similar), choose **End listing**, then confirm. The item page then shows "ENDED".

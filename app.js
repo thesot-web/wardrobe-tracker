@@ -111,9 +111,9 @@ function renderControls() {
 }
 
 function card(i) {
-  const ph = T.urls[(i.photos || [])[i.cover || 0]], w = where(i), ms = i.sold_on ? "" : T.msgSummary(i.messages || []);
+  const cv = (i.photos || [])[i.cover || 0], w = where(i), ms = i.sold_on ? "" : T.msgSummary(i.messages || []);
   return `<div class="tag${pre(i) ? " pre" : ""}${i.sold_on ? " sold" : ""}" tabindex="0" role="button" data-id="${esc(i.id)}">
-      <div class="ph" style="${ph ? `background-image:url('${esc(ph)}')` : ""}">${ph ? "" : "No photo yet"}</div>
+      <div class="ph">${cv ? T.img(cv) : "No photo yet"}</div>
       ${num(i.price) ? `<span class="price">${esc(money(num(i.sold_price) || num(i.price)))}</span>` : ""}
       ${ms ? `<span class="badge">${esc(ms)}</span>` : ""}
       ${i.sold_on ? `<div class="soldmark">SOLD</div>` : ""}
@@ -150,7 +150,7 @@ async function load() {
   const {data, error} = await T.sb.from("items").select("*, listings(*), messages(*)").neq("stage", "discarded").order("n");
   if (error) { $("#note").textContent = "Couldn't load items: " + error.message; return; }
   items = data || [];
-  await Promise.all([T.sign(items.flatMap(i => i.photos || [])), T.runsReady]);
+  await Promise.all([T.signThumbs(items.map(i => (i.photos || [])[i.cover || 0])), T.runsReady]);
   $("#note").textContent = "";
   renderAll();
   // index.html#<item-id> (e.g. from the Messages page) opens that item once.
@@ -207,6 +207,8 @@ function openItem(it) {
   $("#sOn").innerHTML = P.map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
   $("#soldbox").classList.remove("on"); $("#sPrice").value = it.price ?? "";
   renderReel(); count(); $("#sheet").classList.add("on"); $("#close").focus();
+  // Full-size photos only for the open item.
+  const want = photos.filter(p => !T.urls[p]); if (want.length) T.sign(want).then(() => { if (cur === it) renderReel(); });
 }
 const closeSheet = () => { $("#sheet").classList.remove("on"); cur = null; };
 function count() { const n = $("#f").elements.title.value.length, c = $("#tc"); c.textContent = n + " / 80 for eBay"; c.classList.toggle("over", n > 80); }
@@ -318,7 +320,7 @@ function wire() {
       toast("Deleted"); closeSheet(); load();
     }
   });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && !cur) load(); });
+  T.onReturn(() => { if (!cur) load(); });
 }
 
 T.boot(() => { wire(); load(); });

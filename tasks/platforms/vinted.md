@@ -13,4 +13,6 @@
 **Live URL:** `https://www.vinted.com.au/items/<id>-<slug>`
 
 **Traps:**
+- All photos can go up in one `file_upload` call. Shirts are then auto-categorised as Men > Shirts. Open one dropdown at a time, pick, and wait; clicking a second field while a list is open can pick a wrong option (e.g. "New with tags"). Suggested size can be wrong, so check it. Unknown label = "List without brand".
+- After Upload it goes to the profile page; the newest `/items/<id>` link there is the new listing.
 - Typing right after photo uploads can drop letters. Always read the title and description back before Upload.
