@@ -48,6 +48,10 @@ button.ghost{border-color:var(--line)}button:disabled{opacity:.5;cursor:default}
 .pill.sold{background:var(--acc);border-color:var(--acc);color:var(--onAcc)}.pill.sold::before{opacity:1}
 .pill.take_down{border-color:var(--warn);color:var(--warn)}.pill.take_down::before{opacity:1}
 .pill.removed{text-decoration:line-through}
+/* platform pills, in each app's own brand colour */
+.pill.app{border-color:transparent;color:#fff}.pill.app::before{display:none}
+.pill.app-depop{background:#ff2300}.pill.app-vinted{background:#007782}
+.pill.app-ebay{background:#f5af02;color:#1c1c1c}.pill.app-fb{background:#1877f2}
 
 .empty{border:2px dashed var(--line);border-radius:14px;padding:32px;text-align:center;color:var(--mute)}
 .empty h2{color:var(--ink);margin-bottom:8px}

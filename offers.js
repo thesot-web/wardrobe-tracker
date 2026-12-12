@@ -82,7 +82,7 @@ function row(o, best, withItem) {
   return `<div class="offer-row${best ? " best" : ""}${live ? "" : " stale"}">
     ${withItem ? `<div class="mini">${T.img((o.it.photos || [])[o.it.cover || 0])}</div>` : ""}
     <div class="who">${withItem ? `<b class="it">#${esc(o.it.n ?? "?")} ${esc(o.it.title || "Item")}</b>` : ""}
-      <span><b>${esc(o.m.buyer || "Buyer")}</b> <span class="pill live">${esc(app)}</span>${best ? ` <span class="flag best">Best</span>` : ""}</span>
+      <span><b>${esc(o.m.buyer || "Buyer")}</b> <span class="pill app app-${esc(o.m.platform)}">${esc(app)}</span>${best ? ` <span class="flag best">Best</span>` : ""}</span>
       <span class="st-line">${pill(o, st)}</span>
       <small>${esc(T.ago(o.at))}${st === "old" ? " · over a week with no answer" : ""}${live && o.floor && o.amount < o.floor ? " · below your floor of " + esc(T.money(o.floor)) : ""}</small></div>
     <div class="amt-col"><b class="amt">${esc(T.money(o.amount))}</b>
