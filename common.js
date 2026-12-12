@@ -140,9 +140,9 @@ function applyBrand() {
   document.title = page && page !== "-" ? `${page} – ${b}` : b;
   document.querySelectorAll("[data-brand]").forEach(e => { e.textContent = b; });
   document.querySelectorAll("[data-tagline]").forEach(e => { e.textContent = T.tagline(); });
-  document.querySelectorAll(".logo").forEach(e => { e.textContent = b.trim()[0] || "R"; });
-  const ic = document.querySelector("link[rel=icon]") || document.head.appendChild(Object.assign(document.createElement("link"), {rel: "icon"}));
-  ic.href = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#161514"/><circle cx="50" cy="14" r="6" fill="#e8263f"/><text x="30" y="47" font-family="Archivo,Arial Black,Arial,sans-serif" font-size="40" font-weight="800" fill="#fff" text-anchor="middle">${b.trim()[0].toUpperCase().replace(/[<&]/, "")}</text></svg>`);
+  // The mascot's head is the tab icon (assets/favicon.png) and the phone home-screen icon.
+  const link = (rel, href) => (document.querySelector(`link[rel="${rel}"]`) || document.head.appendChild(Object.assign(document.createElement("link"), {rel}))).href = href;
+  link("icon", "assets/favicon.png"); link("apple-touch-icon", "assets/apple-touch-icon.png");
 }
 T.applyBrand = applyBrand;
 
@@ -159,7 +159,7 @@ const PAGES = [["index.html","Home","home"],["rack.html","Rack","rail"],["upload
 function nav() {
   const here = location.pathname.split("/").pop() || "index.html";
   const el = document.createElement("nav"); el.className = "topnav";
-  el.innerHTML = `<div class="wrap"><a class="brand" href="index.html"><span class="logo" aria-hidden="true">${T.esc(T.brand().trim()[0] || "R")}</span><span data-brand>${T.esc(T.brand())}</span></a>
+  el.innerHTML = `<div class="wrap"><a class="brand" href="index.html"><span class="mark" aria-hidden="true"></span><span data-brand>${T.esc(T.brand())}</span></a>
     <div class="links">${PAGES.map(([h, l, ic, b]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ""}>${ICON[ic]}<span>${l}</span>${b ? `<span class="nb" data-nb="${b}" hidden></span>` : ""}</a>`).join("")}</div>
     <div class="side"><span class="claude-status"></span><button class="ghost sm" id="logout">Sign out</button></div></div>`;
   document.body.prepend(el);

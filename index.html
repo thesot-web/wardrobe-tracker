@@ -6,14 +6,14 @@
 <meta name="robots" content="noindex,nofollow">
 <title>-</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=202612121800">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=202612121900">
 </head>
 <body>
 
 <!-- Public landing (signed out) -->
 <div id="landing" hidden>
-  <header class="lp-top"><div class="wrap"><span class="brand"><span class="logo" aria-hidden="true">R</span><span data-brand></span></span></div></header>
+  <header class="lp-top"><div class="wrap"><span class="brand"><span class="mark" aria-hidden="true"></span><span data-brand></span></span></div></header>
   <section class="lp-hero"><div class="wrap lp-grid">
     <div>
       <p class="eyebrow">For resellers</p>
@@ -22,7 +22,10 @@
       <p class="lp-sub">Upload an item once. Your listing assistant writes it, prices it and posts it to Depop, Vinted, Facebook Marketplace and eBay. Then it keeps track of buyers, sales, shipping and takedowns, all in one place.</p>
       <div class="lp-apps"><span>Depop</span><span>Vinted</span><span>Marketplace</span><span>eBay</span></div>
     </div>
-    <div id="signin" class="lp-signin"></div>
+    <div class="lp-side">
+      <div class="mascot lp-mascot" role="img" aria-label="The Rerack mascot walking with a stack of folded clothes"></div>
+      <div id="signin" class="lp-signin"></div>
+    </div>
   </div></section>
   <section class="band"><div class="wrap">
     <div class="features">
@@ -37,7 +40,8 @@
 <!-- Home (signed in) -->
 <main class="band" data-page hidden><div class="wrap">
   <div class="home-head">
-    <div><p class="eyebrow" id="hDate"></p><h1 id="hHello">Welcome back</h1><p class="sub" id="hClaude"></p></div>
+    <div class="mascot home-mascot" aria-hidden="true"></div>
+    <div class="home-hello"><p class="eyebrow" id="hDate"></p><h1 id="hHello">Welcome back</h1><p class="sub" id="hClaude"></p></div>
     <a class="btn pri" href="upload.html">+ Upload item</a>
   </div>
   <div class="stats" id="hStats"></div>
@@ -51,8 +55,8 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202612121800"></script>
-<script src="common.js?v=202612121800"></script>
-<script src="home.js?v=202612121800"></script>
+<script src="config.js?v=202612121900"></script>
+<script src="common.js?v=202612121900"></script>
+<script src="home.js?v=202612121900"></script>
 </body>
 </html>
