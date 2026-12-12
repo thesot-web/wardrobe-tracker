@@ -34,3 +34,4 @@ Otherwise use **Delete**, and say "deleted on Depop" in the summary.
 - Depop: "Mark as sold" isn't on the item or edit page. Use depop.com/sellinghub/selling/active/ › the item › Manage › Mark as sold › Confirm.
 - eBay: Seller Hub isn't enabled on this account. Use ebay.com.au/mys/active › the item's arrow menu › End listing › End listing (no reason is asked).
 - (Add a line here when an app's flow differs from the above.)
+- Facebook: if the listing shows "In stock", the button is **Mark as out of stock** (same job, reversible). Then pick "Yes, sold elsewhere" › Next › Cancel on "Archive chats".
