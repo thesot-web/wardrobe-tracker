@@ -300,17 +300,17 @@ details.item-msgs[open]>summary{margin-bottom:12px}
 /* ---------- Brand hero: big cream wordmark on green, mascot underneath; fills the first screen ---------- */
 .brand-hero{--navH:60px;container-type:inline-size;position:relative;display:flex;flex-direction:column;align-items:center;height:calc(100svh - var(--navH));min-height:440px;padding:clamp(12px,2.5vw,36px) 2vw 0;background:#25644b;color:#fffdf6;overflow:hidden;text-align:center}
 #landing .brand-hero{--navH:0px}
-.bh-word{font:700 clamp(96px,33vw,640px)/.8 Fredoka,system-ui,sans-serif;font-size:clamp(96px,33cqi,640px);letter-spacing:-.035em;color:#fffdf6;margin:0;white-space:nowrap}
-.bh-art{flex:1 1 auto;min-height:180px;display:flex;justify-content:center;align-items:flex-end;margin-top:clamp(-36px,-2.5vw,-8px);}
+.bh-word{font:700 clamp(96px,33vw,640px)/.8 Fredoka,system-ui,sans-serif;font-size:clamp(96px,min(33cqi,51svh),640px);letter-spacing:-.035em;color:#fffdf6;margin:0;white-space:nowrap}
+.bh-art{flex:1 1 auto;min-height:180px;display:flex;justify-content:center;align-items:flex-end;margin-top:clamp(12px,1.6vw,26px)}
 .bh-art{position:relative;align-self:stretch}
-.bh-img{position:absolute;left:50%;bottom:clamp(14px,2vw,28px);transform:translateX(-50%);height:calc(100% - clamp(14px,2vw,28px));max-height:520px;width:auto}
+.bh-img{position:absolute;left:50%;bottom:clamp(14px,2vw,28px);transform:translateX(-50%);height:calc(100% - clamp(14px,2vw,28px));max-height:640px;width:100%;object-fit:contain;object-position:50% 100%}
 .bh-down{position:absolute;right:max(3vw,14px);bottom:max(3vw,14px);display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:2px solid #fffdf6;color:#fffdf6}
 .bh-down svg{width:24px;height:24px}
 #home,#about{scroll-margin-top:var(--navH,60px)}
 .hello{font-size:clamp(32px,5vw,48px)}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 @media(max-width:700px){.brand-hero{height:calc(100svh - 56px - 70px - env(safe-area-inset-bottom))}#landing .brand-hero{height:100svh}}
-@media(max-width:600px){.bh-art{min-height:200px}}
+@media(max-width:700px){.bh-art{min-height:200px}.bh-img{max-height:none;object-position:50% 26%}}
 
 /* Typed-in postage address (Ship page card + Mark sold) */
 .addr-form{display:grid;gap:10px;margin:10px 0;padding:14px;border:2px dashed var(--brand);border-radius:10px;background:var(--card)}

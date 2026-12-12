@@ -2,3 +2,6 @@
 export/
 .DS_Store
 __pycache__/
+
+# Original AI drafts, kept locally only
+assets/src/rack-source*.jpg
