@@ -387,3 +387,24 @@ details.item-msgs[open]>summary{margin-bottom:12px}
   .offer-row,.offer-card.flat .offer-row{grid-template-columns:minmax(0,1fr) auto}
   .offer-row .mini{display:none}.offer-row .go{grid-column:1/-1}
 }
+/* ship page: Aus Post CSV export sheet */
+.po-bar.ex-bar{background:var(--card);color:var(--ink)}
+.ov.ex{overflow:auto;display:block}
+.ov.ex .ov-top{position:sticky;top:0;background:#fff;padding-bottom:8px;z-index:1}
+.ex-title{font:700 20px/1.2 Fredoka,Inter,sans-serif}
+.ex-body{max-width:640px;margin:0 auto;padding-bottom:30px}
+.ex-body h3{font:700 17px/1.2 Fredoka,Inter,sans-serif;margin:20px 0 4px}
+.ex-how{font-size:15px;line-height:1.45;margin:4px 0 0}
+.ex-sender{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.ex-sender label{display:flex;flex-direction:column;font-size:13px;color:#555;gap:3px}
+.ex-sender label.wide{grid-column:1/-1}
+.ex-sender input,.ex-sender select,.ex-opts select,.ex-kg input{border:1.5px solid #ccc;border-radius:8px;padding:8px;background:#fff;color:#1c1c1c;min-height:40px}
+.ex-row{border:1.5px solid #ddd;border-radius:12px;padding:10px 12px;margin:8px 0}
+.ex-row.bad{border-style:dashed;opacity:.85}
+.ex-pick{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4;cursor:pointer}
+.ex-pick input{width:20px;height:20px;margin-top:2px;flex:none}
+.ex-opts{display:flex;gap:8px;margin:8px 0 0 30px;flex-wrap:wrap}
+.ex-kg{display:flex;align-items:center;gap:4px;font-size:14px}.ex-kg input{width:72px}
+.ex-acts{margin-top:16px}
+.ov.ex .btn{color:#1c1c1c;border-color:#ccc;background:#fff}
+.ex-pick{color:#1c1c1c}

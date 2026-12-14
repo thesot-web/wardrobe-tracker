@@ -5,7 +5,8 @@
 const {$, esc, safeUrl, NAME, toast} = T;
 const done = s => s.status === "shipped" || s.status === "picked_up";
 const STEPS = [["needs_label", "Needs a label"], ["label_ready", "Label ready"], ["shipped", "Shipped"]];   // the old "printed" counts as label ready
-const AUSPOST = "https://auspost.com.au/mypost";
+const AUSPOST = "https://auspost.com.au/just-send-it/orders/add/retail";
+const AP_IMPORT = "https://auspost.com.au/just-send-it/order-import";
 const ORDER = ["vinted", "depop", "ebay", "fb"];
 const GROUP_NOTE = {
   vinted: "Vinted makes the label",
@@ -18,8 +19,8 @@ const GROUP_NOTE = {
 const HOWTO = {
   vinted: "Generate the label in your message thread with the buyer. Vinted then emails it, and Claude attaches it here within the hour, so this button turns into “Shipping label”.",
   ebay: "Ship with eBay (My eBay → Sold → this item) and turn on the QR code option, or buy an Aus Post label. Then save the QR and tap “Add label QR”.",
-  depop: "The buyer paid A$12 postage. Tap “Copy address & buy Aus Post label”, paste the address into MyPost, and choose the QR code / print-at-Post-Office option (no printer needed). Then screenshot the QR and tap “Add label QR”.",
-  fb: "Tap “Copy address & buy Aus Post label”, paste the address into MyPost, and choose the QR code / print-at-Post-Office option. Then screenshot the QR and tap “Add label QR”.",
+  depop: "The buyer paid A$12 postage. Tap “Buy Aus Post label” and use Copy name / Copy address to fill in Just Send It, or tap “Export for Aus Post” at the top to do every order at once. Choose the QR code / print-at-Post-Office option (no printer needed), then screenshot the QR and tap “Add label QR”.",
+  fb: "Tap “Buy Aus Post label” and use Copy name / Copy address to fill in Just Send It, or tap “Export for Aus Post” at the top to do every order at once. Choose the QR code / print-at-Post-Office option, then screenshot the QR and tap “Add label QR”.",
 };
 let rows = [], vthreads = {}, labels = {}, editing = null;   // editing: id of the card whose address form is open
 const VINTED_INBOX = "https://www.vinted.com.au/inbox";
@@ -69,7 +70,7 @@ function labelBtn(s) {
   if (L.img || L.pdf) return `<button class="pri" data-act="show">Shipping label</button>`;
   if (label) return `<a class="btn pri" href="${esc(label)}" target="_blank" rel="noopener">Open label ↗</a>`;
   if (s.platform === "vinted") { const v = vintedThread(s); return `<a class="btn pri" href="${esc(v.url)}" target="_blank" rel="noopener">${v.thread ? "Go to message thread to generate shipping label" : "Open Vinted inbox to generate shipping label"} ↗</a>`; }
-  return `<a class="btn pri" href="${AUSPOST}" target="_blank" rel="noopener" data-act="buy">${s.address ? "Copy address & buy" : "Buy"} Aus Post label ↗</a>`;
+  return `<a class="btn pri" href="${AUSPOST}" target="_blank" rel="noopener">Buy Aus Post label ↗</a>`;
 }
 function card(s) {
   if (s.kind === "pickup") return pickupCard(s);
@@ -90,7 +91,8 @@ function card(s) {
       ${open ? `<div class="acts-row">
         ${labelBtn(s)}
         <label class="btn ghost file-btn">${up ? "Replace label" : "Add label QR"}<input type="file" accept="image/*,application/pdf" data-up hidden></label>
-        ${s.address ? `<button class="ghost" data-act="copy">Copy address</button>` : ""}
+        ${!s.address ? "" : s.platform === "vinted" ? `<button class="ghost" data-act="copy">Copy address</button>`
+          : `<button class="ghost" data-act="copyname">Copy name</button><button class="ghost" data-act="copyaddr">Copy address</button>`}
         ${editing === s.id ? "" : `<button class="ghost" data-act="addr">${s.address ? "Edit" : "Add"} address</button>`}
         <button class="ghost" data-act="shipped">Mark shipped</button></div>` : ""}
     </div></div>`;
@@ -106,7 +108,9 @@ function groups(open) {
 function render() {
   const open = rows.filter(s => !done(s)), finished = rows.filter(done).sort((a, b) => new Date(b.shipped_at) - new Date(a.shipped_at)).slice(0, 20);
   const gs = groups(open), posts = gs.flatMap(([, ss]) => ss).filter(s => s.kind !== "pickup"), n = posts.filter(ready).length;
-  $("#po").innerHTML = n ? `<button class="po-bar" data-act="po"><b>At the post office?</b> Show ${n} label${n > 1 ? "s" : ""} one by one →</button>` : "";
+  const nx = toBuy().filter(s => parseAddr(s)).length;
+  $("#po").innerHTML = (nx ? `<button class="po-bar ex-bar" data-act="export"><b>${nx} order${nx > 1 ? "s" : ""} to buy labels for</b> Export for Aus Post (CSV) →</button>` : "")
+    + (n ? `<button class="po-bar" data-act="po"><b>At the post office?</b> Show ${n} label${n > 1 ? "s" : ""} one by one →</button>` : "");
   $("#open").innerHTML = open.length ? gs.map(([k, ss]) => `<section class="grp plat-${esc(k)}">
       <h3 class="grp-h"><span class="grp-dot"></span>${esc(k === "pickup" ? "Pickups" : NAME[k] || k)} <small>${ss.length}</small><span class="grp-note">${esc(GROUP_NOTE[k] || "")}</span></h3>
       <div class="list">${ss.map(card).join("")}</div></section>`).join("")
@@ -201,9 +205,111 @@ function postOfficeMode() {
   showViewer(posts.filter(ready).map(s => s.id), 0, posts.filter(s => !ready(s)));
 }
 
+// ---- Aus Post: addresses and the Just Send It CSV import ----
+// Stored addresses look like "Name on parcel\nStreet\n[line 2]\nSuburb STATE Postcode" (or one line with commas).
+const STATES = ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"];
+function parseAddr(s) {
+  let ls = (s.address || "").split("\n").map(x => x.trim()).filter(Boolean);
+  if (ls.length === 1) ls = ls[0].split(",").map(x => x.trim()).filter(Boolean);
+  if (ls.length > 1 && /^(australia|aus?)$/i.test(ls[ls.length - 1])) ls.pop();   // a trailing country line
+  const re = new RegExp(`^(.+?)[\\s,]+(${STATES.join("|")})[\\s,]+(\\d{4})$`, "i");
+  let m = ls.length && ls[ls.length - 1].match(re);
+  if (!m && ls.length > 1) { m = `${ls[ls.length - 2]} ${ls[ls.length - 1]}`.match(re); if (m) ls.pop(); }   // "Fitzroy" / "VIC 3065"
+  if (!m) return null;
+  ls.pop();
+  let name = s.buyer_name || "";
+  const first = ls[0] || "";
+  if (ls.length > 1 && (first.toLowerCase() === name.trim().toLowerCase() || !/\d/.test(first))) { name = first; ls.shift(); }
+  if (!ls.length) return null;
+  const lines = ls.length > 3 ? [ls[0], ls[1], ls.slice(2).join(", ")] : ls;
+  const [suburb, state, postcode] = [m[1].replace(/,$/, "").trim(), m[2].toUpperCase(), m[3]];
+  return {name, lines, suburb, state, postcode, one: `${lines.join(", ")}, ${suburb} ${state} ${postcode}`};
+}
+// Posted, not Vinted (Vinted makes its own label), still without a label.
+const toBuy = () => groups(rows.filter(s => !done(s))).flatMap(([, ss]) => ss)
+  .filter(s => s.kind !== "pickup" && s.platform !== "vinted" && !ready(s));
+const PACKS = [["AP_SATCHEL_S", "Small satchel"], ["AP_SATCHEL_M", "Medium satchel"], ["AP_SATCHEL_L", "Large satchel"], ["AP_SATCHEL_XL", "Extra large satchel"]];
+const guessPack = t => /jean|pant|hood|jumper|crew|sweat|jacket|coat|fleece/i.test(t || "") ? ["AP_SATCHEL_M", 1] : ["AP_SATCHEL_S", 0.5];
+// Exactly the columns of Aus Post's order-import-template.xlsx (domestic), in order.
+const AP_COLS = ["Additional Label Information 1", "Send From Name", "Send From Business Name", "Send From Address Line 1", "Send From Address Line 2", "Send From Address Line 3", "Send From Suburb", "Send From State", "Send From Postcode", "Send From Phone Number", "Send From Email Address", "Deliver To Name", "Deliver To Business Name", "Deliver To Address Line 1", "Deliver To Address Line 2", "Deliver To Address Line 3", "Deliver To Suburb", "Deliver To State", "Deliver To Postcode", "Deliver To Phone Number", "Deliver To Email Address", "Item Packaging Type", "Item Delivery Service", "Item Description", "Item Length", "Item Width", "Item Height", "Item Weight", "Item Dangerous Goods Flag", "Schedule 8 or medicinal cannabis", "Signature On Delivery", "Extra Cover Amount"];
+const SENDER = [["name", "Your name", true], ["line1", "Street address", true], ["line2", "Address line 2", false], ["suburb", "Suburb", true], ["state", "State", true], ["postcode", "Postcode", true], ["phone", "Phone (optional)", false], ["email", "Email (optional)", false]];
+// Sender details stay on this device only: the site's code is public, and this is the user's home address.
+const getSender = () => { try { return JSON.parse(localStorage.getItem("ship.sender") || "{}"); } catch (e) { return {}; } };
+function openExport() {
+  const snd = getSender(), list = toBuy();
+  $("#ex").innerHTML = `<div class="ov-top"><b class="ex-title">Export for Aus Post</b><button class="ghost" data-ex="close">Close</button></div>
+    <div class="ex-body">
+      <p class="ex-how">Rerack builds the CSV that Aus Post's <b>Just Send It → Import orders</b> page reads, so every order is created at once. Afterwards, in Aus Post: open your drafts, choose the <b>QR code / print at Post Office</b> option and pay. Then add each QR here with “Add label QR”.</p>
+      <h3>Sending from</h3>
+      <p class="hint">Saved on this device only – never uploaded.</p>
+      <div class="ex-sender">${SENDER.map(([k, l, req]) => k === "state"
+        ? `<label>${l}<select name="${k}"><option value=""></option>${STATES.map(x => `<option${snd[k] === x ? " selected" : ""}>${x}</option>`).join("")}</select></label>`
+        : `<label class="${k === "line1" || k === "line2" || k === "email" ? "wide" : ""}">${l}<input name="${k}" value="${esc(snd[k] || "")}" ${k === "postcode" ? 'inputmode="numeric" maxlength="4"' : ""} autocomplete="off"${req ? " required" : ""}></label>`).join("")}</div>
+      <h3>Orders</h3>
+      ${list.length ? list.map(s => { const a = parseAddr(s), it = s.items || {}, [pk, kg] = guessPack(it.title);
+        return `<div class="ex-row${a ? "" : " bad"}" data-id="${s.id}">
+          <label class="ex-pick"><input type="checkbox" data-pick ${a ? "checked" : "disabled"}>
+            <span>${plat(s.platform)} <b>#${esc(it.n ?? "?")} ${esc(it.title || "")}</b><br>
+            ${a ? `${esc(a.name)} · ${esc(a.one)}` : `<span class="late">${s.address ? "Couldn't read the address – it needs “Suburb STATE Postcode” on the last line." : "No address yet."} Fix it on the card first.</span>`}</span></label>
+          ${a ? `<div class="ex-opts"><select data-pack>${PACKS.map(([v, l]) => `<option value="${v}"${v === pk ? " selected" : ""}>${l}</option>`).join("")}</select>
+            <label class="ex-kg"><input data-kg type="number" min="0.1" max="5" step="0.1" value="${kg}"> kg</label></div>` : ""}
+        </div>`; }).join("") : `<p class="sub">Nothing needs an Aus Post label right now.</p>`}
+      <div class="acts-row ex-acts"><button class="pri" data-ex="csv">Download CSV</button>
+        <a class="btn" href="${AP_IMPORT}" target="_blank" rel="noopener">Open Aus Post import ↗</a></div>
+    </div>`;
+  $("#ex").hidden = false; document.body.classList.add("ov-open");
+}
+const csvCell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+function buildCsv() {
+  const f = $("#ex"), snd = Object.fromEntries(SENDER.map(([k]) => [k, (f.querySelector(`[name=${k}]`)?.value || "").trim()]));
+  const missing = SENDER.filter(([k, , req]) => req && !snd[k]).map(([, l]) => l);
+  if (missing.length) return {error: "Fill in your " + missing.join(", ").toLowerCase()};
+  if (!/^\d{4}$/.test(snd.postcode)) return {error: "Your postcode should be 4 digits"};
+  const out = [];
+  for (const r of f.querySelectorAll(".ex-row")) {
+    if (!r.querySelector("[data-pick]")?.checked) continue;
+    const s = rows.find(x => x.id === +r.dataset.id), a = s && parseAddr(s); if (!a) continue;
+    const kg = parseFloat(r.querySelector("[data-kg]").value);
+    if (!(kg > 0 && kg <= 5)) return {error: `Weight for #${s.items?.n} must be between 0.1 and 5 kg`};
+    const v = {"Additional Label Information 1": `Rerack #${s.items?.n ?? s.id}`, "Send From Name": snd.name, "Send From Address Line 1": snd.line1,
+      "Send From Address Line 2": snd.line2, "Send From Suburb": snd.suburb, "Send From State": snd.state, "Send From Postcode": snd.postcode,
+      "Send From Phone Number": snd.phone, "Send From Email Address": snd.email, "Deliver To Name": a.name,
+      "Deliver To Address Line 1": a.lines[0], "Deliver To Address Line 2": a.lines[1] || "", "Deliver To Address Line 3": a.lines[2] || "",
+      "Deliver To Suburb": a.suburb, "Deliver To State": a.state, "Deliver To Postcode": a.postcode,
+      "Item Packaging Type": r.querySelector("[data-pack]").value, "Item Delivery Service": "PP",
+      "Item Description": (s.items?.title || "Clothing").slice(0, 50), "Item Weight": kg};
+    out.push(AP_COLS.map(c => csvCell(v[c])).join(","));
+  }
+  if (!out.length) return {error: "Tick at least one order"};
+  return {csv: [AP_COLS.map(csvCell).join(","), ...out].join("\r\n") + "\r\n", n: out.length};
+}
+function wireExport() {
+  const ex = $("#ex");
+  const close = () => { ex.hidden = true; if (!view) document.body.classList.remove("ov-open"); };
+  ex.addEventListener("input", e => {   // remember the sender details as they're typed
+    const k = e.target.name; if (!k || !SENDER.some(x => x[0] === k)) return;
+    localStorage.setItem("ship.sender", JSON.stringify({...getSender(), [k]: e.target.value.trim()}));
+  });
+  ex.addEventListener("click", e => {
+    const b = e.target.closest("[data-ex]"); if (!b) return;
+    if (b.dataset.ex === "close") return close();
+    const r = buildCsv();
+    if (r.error) return toast(r.error);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([r.csv], {type: "text/csv;charset=utf-8"}));
+    a.download = `rerack-auspost-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10e3);
+    toast(`CSV with ${r.n} order${r.n > 1 ? "s" : ""} downloaded – now upload it on Aus Post's import page`);
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !ex.hidden) close(); });
+}
+
 T.boot(() => {
-  document.querySelector("main").insertAdjacentHTML("afterend", `<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-label="Shipping label"></div>`);
-  $("#po").addEventListener("click", e => { if (e.target.closest("[data-act=po]")) postOfficeMode(); });
+  document.querySelector("main").insertAdjacentHTML("afterend", `<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-label="Shipping label"></div>
+    <div class="ov ex" id="ex" hidden role="dialog" aria-modal="true" aria-label="Export for Aus Post"></div>`);
+  $("#po").addEventListener("click", e => { if (e.target.closest("[data-act=po]")) postOfficeMode(); else if (e.target.closest("[data-act=export]")) openExport(); });
+  wireExport();
   $("#open").addEventListener("click", e => {
     const b = e.target.closest("[data-act]"); if (!b) return;
     const s = rows.find(r => r.id === +b.closest(".ship").dataset.id); if (!s) return;
@@ -216,7 +322,8 @@ T.boot(() => {
     else if (b.dataset.act === "addr") { editing = s.id; render(); }
     else if (b.dataset.act === "cancel") { editing = null; render(); }
     else if (b.dataset.act === "copy") T.copy([s.buyer_name, s.address].filter(Boolean).join("\n"));
-    else if (b.dataset.act === "buy") { if (s.address) T.copy([s.buyer_name, s.address].filter(Boolean).join("\n")); }   // the link itself opens MyPost
+    else if (b.dataset.act === "copyname") T.copy(parseAddr(s)?.name || s.buyer_name || "");
+    else if (b.dataset.act === "copyaddr") { const a = parseAddr(s); T.copy(a ? a.one : s.address.split("\n").map(x => x.trim()).filter(Boolean).join(", ")); }
     else if (b.dataset.act === "show") showViewer([s.id]);
     else if (b.dataset.act === "shipped") {
       const tr = prompt("Tracking number (optional):", s.tracking || "");
@@ -257,7 +364,7 @@ T.boot(() => {
     else if (e.key === "ArrowRight" && view.list.length > 1) { view.i = Math.min(view.list.length, view.i + 1); drawViewer(); }
     else if (e.key === "ArrowLeft" && view.list.length > 1) { view.i = Math.max(0, view.i - 1); drawViewer(); }
   });
-  T.onReturn(() => { if (editing === null && !view) load(); });
+  T.onReturn(() => { if (editing === null && !view && $("#ex").hidden) load(); });
   load();
 });
 })();
