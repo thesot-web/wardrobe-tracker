@@ -5,8 +5,8 @@
 const {$, esc, safeUrl, NAME, toast} = T;
 const done = s => s.status === "shipped" || s.status === "picked_up";
 const STEPS = [["needs_label", "Needs a label"], ["label_ready", "Label ready"], ["shipped", "Shipped"]];   // the old "printed" counts as label ready
-const AUSPOST = "https://auspost.com.au/just-send-it/orders/add/retail";
-const AP_IMPORT = "https://auspost.com.au/just-send-it/order-import";
+const AUSPOST = "https://auspost.com.au/mypost-business/orders/add/retail";
+const AP_IMPORT = "https://auspost.com.au/mypost-business/orders/order-import";
 const ORDER = ["vinted", "depop", "ebay", "fb"];
 const GROUP_NOTE = {
   vinted: "Vinted makes the label",
@@ -19,8 +19,8 @@ const GROUP_NOTE = {
 const HOWTO = {
   vinted: "Generate the label in your message thread with the buyer. Vinted then emails it, and Claude attaches it here within the hour, so this button turns into “Shipping label”.",
   ebay: "Ship with eBay (My eBay → Sold → this item) and turn on the QR code option, or buy an Aus Post label. Then save the QR and tap “Add label QR”.",
-  depop: "The buyer paid A$12 postage. Tap “Buy Aus Post label” and use Copy name / Copy address to fill in Just Send It, or tap “Export for Aus Post” at the top to do every order at once. Choose the QR code / print-at-Post-Office option (no printer needed), then screenshot the QR and tap “Add label QR”.",
-  fb: "Tap “Buy Aus Post label” and use Copy name / Copy address to fill in Just Send It, or tap “Export for Aus Post” at the top to do every order at once. Choose the QR code / print-at-Post-Office option, then screenshot the QR and tap “Add label QR”.",
+  depop: "The buyer paid A$12 postage. Tap “Buy Aus Post label” and use Copy name / Copy address to fill in MyPost Business, or tap “Export for Aus Post” at the top to do every order at once. Choose the QR code / print-at-Post-Office option (no printer needed), then screenshot the QR and tap “Add label QR”.",
+  fb: "Tap “Buy Aus Post label” and use Copy name / Copy address to fill in MyPost Business, or tap “Export for Aus Post” at the top to do every order at once. Choose the QR code / print-at-Post-Office option, then screenshot the QR and tap “Add label QR”.",
 };
 let rows = [], vthreads = {}, labels = {}, editing = null;   // editing: id of the card whose address form is open
 const VINTED_INBOX = "https://www.vinted.com.au/inbox";
@@ -241,7 +241,7 @@ function openExport() {
   const snd = getSender(), list = toBuy();
   $("#ex").innerHTML = `<div class="ov-top"><b class="ex-title">Export for Aus Post</b><button class="ghost" data-ex="close">Close</button></div>
     <div class="ex-body">
-      <p class="ex-how">Rerack builds the CSV that Aus Post's <b>Just Send It → Import orders</b> page reads, so every order is created at once. Afterwards, in Aus Post: open your drafts, choose the <b>QR code / print at Post Office</b> option and pay. Then add each QR here with “Add label QR”.</p>
+      <p class="ex-how">Rerack builds the CSV that Aus Post's <b>MyPost Business → Import orders</b> page reads, so every order is created at once. Afterwards, in Aus Post: open your drafts, choose the <b>QR code / print at Post Office</b> option and pay. Then add each QR here with “Add label QR”.</p>
       <h3>Sending from</h3>
       <p class="hint">Saved on this device only – never uploaded.</p>
       <div class="ex-sender">${SENDER.map(([k, l, req]) => k === "state"
