@@ -389,7 +389,7 @@ details.item-msgs[open]>summary{margin-bottom:12px}
 }
 /* ship page: Aus Post CSV export sheet */
 .po-bar.ex-bar{background:var(--card);color:var(--ink)}
-.ov.ex{overflow:auto;display:block}
+.ov.ex{overflow:auto;display:block}.ov.ex[hidden]{display:none}
 .ov.ex .ov-top{position:sticky;top:0;background:#fff;padding-bottom:8px;z-index:1}
 .ex-title{font:700 20px/1.2 Fredoka,Inter,sans-serif}
 .ex-body{max-width:640px;margin:0 auto;padding-bottom:30px}
