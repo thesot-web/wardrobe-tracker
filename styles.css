@@ -345,6 +345,25 @@ details.item-msgs[open]>summary{margin-bottom:12px}
 @media(max-width:700px){.brand-hero{height:calc(100svh - 56px - 70px - env(safe-area-inset-bottom))}#landing .brand-hero{height:100svh}}
 @media(max-width:700px){.bh-art{min-height:200px}.bh-img{max-height:none;object-position:50% 26%}}
 
+/* Animated hero: the rack scene in layers (assets/rack/*.png from tools/make_rack_scene.swift).
+   Pivots are in viewBox units: neck, shoulder, and the top of each hanger hook. One 7s loop:
+   he lifts the tee and looks at it, hangs it back, and the knock ripples down the rack. */
+@media(max-width:700px){.rack-anim{height:auto;aspect-ratio:1600/1027;max-height:100%;top:26%;bottom:auto;transform:translate(-50%,-26%)}}
+.rack-anim image{transform-box:view-box;animation:7s ease-in-out infinite}
+.rack-anim .ra-head{transform-origin:273px 346px;animation-name:ra-head}
+.rack-anim .ra-arm-tee{transform-origin:402px 441px;animation-name:ra-arm}
+.rack-anim .ra-hoodie{transform-origin:856px 263px;animation-name:ra-hoodie}
+.rack-anim .ra-shirt{transform-origin:1045px 263px;animation-name:ra-shirt}
+.rack-anim .ra-jacket{transform-origin:1258px 263px;animation-name:ra-jacket}
+.rack-anim .ra-jeans{transform-origin:1426px 263px;animation-name:ra-jeans}
+@keyframes ra-arm{0%,13%{transform:none}22%{transform:rotate(-4.5deg)}26%{transform:rotate(-3.6deg)}31%{transform:rotate(-4.4deg)}37%{transform:rotate(.9deg)}41%{transform:rotate(-.4deg)}45%,100%{transform:none}}
+@keyframes ra-head{0%,14%{transform:none}22%,31%{transform:rotate(3deg)}38%{transform:rotate(-1deg)}45%,56%{transform:rotate(2deg)}60%{transform:rotate(2deg) translateY(5px)}64%{transform:rotate(1deg)}68%{transform:rotate(1deg) translateY(4px)}74%,100%{transform:none}}
+@keyframes ra-hoodie{0%,37%{transform:none}41%{transform:rotate(-3.5deg)}46%{transform:rotate(2deg)}51%{transform:rotate(-1deg)}56%{transform:rotate(.4deg)}60%,100%{transform:none}}
+@keyframes ra-shirt{0%,40%{transform:none}44%{transform:rotate(-3deg)}49%{transform:rotate(1.8deg)}54%{transform:rotate(-.8deg)}59%{transform:rotate(.3deg)}63%,100%{transform:none}}
+@keyframes ra-jacket{0%,43%{transform:none}47%{transform:rotate(-2.6deg)}52%{transform:rotate(1.5deg)}57%{transform:rotate(-.6deg)}62%,100%{transform:none}}
+@keyframes ra-jeans{0%,46%{transform:none}50%{transform:rotate(-2.2deg)}55%{transform:rotate(1.2deg)}60%{transform:rotate(-.5deg)}65%,100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.rack-anim image{animation:none}}
+
 /* Typed-in postage address (Ship page card + Mark sold) */
 .addr-form{display:grid;gap:10px;margin:10px 0;padding:14px;border:2px dashed var(--brand);border-radius:10px;background:var(--card)}
 .addr-form label,#addrNote{display:grid;gap:4px;font-size:14px;font-weight:600}
