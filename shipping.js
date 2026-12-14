@@ -262,7 +262,8 @@ function openExport() {
     </div>`;
   $("#ex").hidden = false; document.body.classList.add("ov-open");
 }
-const csvCell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+// Like Aus Post's own template: plain values, quoted only when they contain a comma, quote or line break.
+const csvCell = v => { const t = String(v ?? "").replace(/[\r\n]+/g, " "); return /[",]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
 function buildCsv() {
   const f = $("#ex"), snd = Object.fromEntries(SENDER.map(([k]) => [k, (f.querySelector(`[name=${k}]`)?.value || "").trim()]));
   const missing = SENDER.filter(([k, , req]) => req && !snd[k]).map(([, l]) => l);
@@ -278,7 +279,7 @@ function buildCsv() {
     if (own && !["l", "w", "h"].every(k => dim(k) > 0)) return {error: `Fill in the bag size for #${s.items?.n}`};
     const v = {"Additional Label Information 1": `Rerack #${s.items?.n ?? s.id}`, "Send From Name": snd.name, "Send From Address Line 1": snd.line1,
       "Send From Address Line 2": snd.line2, "Send From Suburb": snd.suburb, "Send From State": snd.state, "Send From Postcode": snd.postcode,
-      "Send From Phone Number": snd.phone, "Send From Email Address": snd.email, "Deliver To Name": a.name,
+      "Send From Phone Number": snd.phone.replace(/[^\d]/g, "").replace(/^61(?=4)/, "0"), "Send From Email Address": snd.email, "Deliver To Name": a.name,
       "Deliver To Address Line 1": a.lines[0], "Deliver To Address Line 2": a.lines[1] || "", "Deliver To Address Line 3": a.lines[2] || "",
       "Deliver To Suburb": a.suburb, "Deliver To State": a.state, "Deliver To Postcode": a.postcode,
       "Item Packaging Type": pack, "Item Delivery Service": "PP",
