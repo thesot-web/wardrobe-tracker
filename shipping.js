@@ -109,7 +109,9 @@ function render() {
   const open = rows.filter(s => !done(s)), finished = rows.filter(done).sort((a, b) => new Date(b.shipped_at) - new Date(a.shipped_at)).slice(0, 20);
   const gs = groups(open), posts = gs.flatMap(([, ss]) => ss).filter(s => s.kind !== "pickup"), n = posts.filter(ready).length;
   const nx = toBuy().filter(s => parseAddr(s)).length;
+  const nq = toBuy().length;
   $("#po").innerHTML = (nx ? `<button class="po-bar ex-bar" data-act="export"><b>${nx} order${nx > 1 ? "s" : ""} to buy labels for</b> Export for Aus Post (CSV) →</button>` : "")
+    + (nq ? `<label class="po-bar ex-bar bulk-bar"><b>Bought them?</b> Add all the Aus Post QR screenshots at once →<input type="file" accept="image/*" multiple data-bulk hidden></label>` : "")
     + (n ? `<button class="po-bar" data-act="po"><b>At the post office?</b> Show ${n} label${n > 1 ? "s" : ""} one by one →</button>` : "");
   $("#open").innerHTML = open.length ? gs.map(([k, ss]) => `<section class="grp plat-${esc(k)}">
       <h3 class="grp-h"><span class="grp-dot"></span>${esc(k === "pickup" ? "Pickups" : NAME[k] || k)} <small>${ss.length}</small><span class="grp-note">${esc(GROUP_NOTE[k] || "")}</span></h3>
@@ -292,7 +294,8 @@ function buildCsv() {
 }
 function wireExport() {
   const ex = $("#ex");
-  const close = () => { ex.hidden = true; if (!view) document.body.classList.remove("ov-open"); };
+  const close = () => { ex.hidden = true; if (!view) document.body.classList.remove("ov-open");
+    if (sorting) { sorting.forEach(f => URL.revokeObjectURL(f.url)); sorting = null; } };
   ex.addEventListener("change", e => {   // the bag size only applies to own packaging
     const sel = e.target.closest("[data-pack]"); if (!sel) return;
     sel.closest(".ex-row").querySelector(".ex-dims").hidden = sel.value !== "OWN_PACKAGING";
@@ -304,6 +307,7 @@ function wireExport() {
   ex.addEventListener("click", e => {
     const b = e.target.closest("[data-ex]"); if (!b) return;
     if (b.dataset.ex === "close") return close();
+    if (b.dataset.ex === "attach") return attachSorted(b);
     const r = buildCsv();
     if (r.error) return toast(r.error);
     const a = document.createElement("a");
@@ -316,11 +320,96 @@ function wireExport() {
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !ex.hidden) close(); });
 }
 
+// ---- Bulk QR upload: read each screenshot's text (name + address) in the browser and match it to a sale ----
+let sorting = null;   // [{file, url, id, note}]
+const candidates = () => rows.filter(s => !done(s) && s.kind !== "pickup" && s.platform !== "vinted");
+const norm = t => (t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+function loadOcr() {
+  if (window.Tesseract) return Promise.resolve();
+  return new Promise((ok, fail) => { const sc = document.createElement("script");
+    sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"; sc.onload = ok; sc.onerror = () => fail(new Error("Couldn't load the text reader")); document.head.appendChild(sc); });
+}
+// Score a sale against the text read from a screenshot: postcode, name, street and suburb words.
+function matchSale(text) {
+  const t = ` ${norm(text)} `, has = w => w && t.includes(` ${w} `);
+  const scored = candidates().map(s => {
+    const a = parseAddr(s); if (!a) return {s, score: 0};
+    let score = has(a.postcode) ? 4 : 0;
+    const words = (str, min) => norm(str).split(" ").filter(w => w.length >= min);
+    score += words(a.name, 3).filter(has).length * 2;
+    score += words(a.lines.join(" "), 2).filter(has).length;
+    score += words(a.suburb, 3).filter(has).length * 2;
+    return {s, score};
+  }).sort((x, y) => y.score - x.score);
+  const [best, next] = scored;
+  return best && best.score >= 5 && (!next || best.score - next.score >= 2) ? best.s : null;
+}
+function drawSorting() {
+  const cs = candidates(), taken = {};
+  sorting.forEach(f => { if (f.id) taken[f.id] = (taken[f.id] || 0) + 1; });
+  const ex = $("#ex");
+  ex.innerHTML = `<div class="ov-top"><b class="ex-title">Add Aus Post QR codes</b><button class="ghost" data-ex="close">Close</button></div>
+    <div class="ex-body">
+      <p class="ex-how">Rerack reads the name and address on each screenshot and picks the sale. Check each one, change it if it's wrong, then tap <b>Attach</b>.</p>
+      ${sorting.map((f, i) => `<div class="ex-row srt${f.id && taken[f.id] > 1 ? " bad" : ""}">
+        <img class="srt-img" src="${esc(f.url)}" alt="">
+        <div class="srt-side">
+          <div class="srt-note">${esc(f.note)}${f.id && taken[f.id] > 1 ? ` <span class="late">– picked twice</span>` : ""}</div>
+          <select data-srt="${i}"><option value="">Pick the sale…</option>
+            ${cs.map(s => { const a = parseAddr(s); return `<option value="${s.id}"${f.id === s.id ? " selected" : ""}>${esc(NAME[s.platform] || s.platform)} #${esc(s.items?.n ?? "?")} – ${esc(a ? `${a.name}, ${a.suburb}` : s.buyer_name || "")}${hasLabel(s) ? " (has a label)" : ""}</option>`; }).join("")}
+            <option value="skip"${f.id === "skip" ? " selected" : ""}>Skip this one</option></select>
+        </div></div>`).join("")}
+      <div class="acts-row ex-acts"><button class="pri" data-ex="attach"${sorting.some(f => f.note === "Reading…") ? " disabled" : ""}>Attach labels</button></div>
+    </div>`;
+  ex.hidden = false; document.body.classList.add("ov-open");
+}
+async function bulkAdd(files) {
+  sorting = [...files].map(file => ({file, url: URL.createObjectURL(file), id: null, note: "Reading…"}));
+  drawSorting();
+  let worker;
+  try { await loadOcr(); worker = await Tesseract.createWorker("eng"); }
+  catch (e) { sorting.forEach(f => f.note = "Couldn't read it automatically – pick the sale."); drawSorting(); return; }
+  for (const f of sorting) {
+    try {
+      const {data: {text}} = await worker.recognize(await T.shrink(f.file, 2000, .92));
+      const s = matchSale(text), a = s && parseAddr(s);
+      f.id = s ? s.id : null;
+      f.note = s ? `Matched ${a.name}, ${a.suburb} ✓` : "Couldn't tell which sale – pick it.";
+    } catch (e) { f.note = "Couldn't read it – pick the sale."; }
+    if (sorting) drawSorting();
+  }
+  worker.terminate();
+}
+async function attachSorted(btn) {
+  const pick = sorting.filter(f => f.id && f.id !== "skip");
+  const ids = pick.map(f => f.id);
+  if (!pick.length) return toast("Pick a sale for at least one screenshot");
+  if (new Set(ids).size !== ids.length) return toast("Two screenshots are on the same sale – fix that first");
+  btn.disabled = true; btn.textContent = "Attaching…";
+  for (const f of pick) {
+    const s = rows.find(r => r.id === f.id); if (!s) continue;
+    const key = `labels/${s.id}.jpg`;
+    const {error} = await T.sb.storage.from("photos").upload(key, await T.shrink(f.file, 2000, .92), {contentType: "image/jpeg", upsert: true});
+    if (error) { toast("Couldn't upload: " + error.message); btn.disabled = false; btn.textContent = "Attach labels"; return; }
+    const stale = (lab(s).files || []).filter(x => x !== key);
+    if (stale.length) await T.sb.storage.from("photos").remove(stale);
+    delete T.urls[key];
+    if (s.status === "needs_label") await T.sb.from("shipments").update({status: "label_ready"}).eq("id", s.id);
+  }
+  sorting.forEach(f => URL.revokeObjectURL(f.url)); sorting = null;
+  $("#ex").hidden = true; if (!view) document.body.classList.remove("ov-open");
+  toast(`${pick.length} label${pick.length > 1 ? "s" : ""} attached ✓`); load(); T.badges();
+}
+T.shipBulk = bulkAdd;   // also handy for testing
+
 T.boot(() => {
   document.querySelector("main").insertAdjacentHTML("afterend", `<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-label="Shipping label"></div>
     <div class="ov ex" id="ex" hidden role="dialog" aria-modal="true" aria-label="Export for Aus Post"></div>`);
   $("#po").addEventListener("click", e => { if (e.target.closest("[data-act=po]")) postOfficeMode(); else if (e.target.closest("[data-act=export]")) openExport(); });
   wireExport();
+  $("#po").addEventListener("change", e => { const inp = e.target.closest("[data-bulk]"); if (inp && inp.files.length) { bulkAdd(inp.files); inp.value = ""; } });
+  $("#ex").addEventListener("change", e => { const sel = e.target.closest("[data-srt]"); if (!sel || !sorting) return;
+    sorting[+sel.dataset.srt].id = sel.value === "skip" ? "skip" : sel.value ? +sel.value : null; drawSorting(); });
   $("#open").addEventListener("click", e => {
     const b = e.target.closest("[data-act]"); if (!b) return;
     const s = rows.find(r => r.id === +b.closest(".ship").dataset.id); if (!s) return;

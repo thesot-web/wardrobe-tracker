@@ -410,3 +410,9 @@ details.item-msgs[open]>summary{margin-bottom:12px}
 .ex-pick{color:#1c1c1c}
 .ex-dims{display:inline-flex;align-items:center;gap:3px;font-size:14px}.ex-dims[hidden]{display:none}
 .ex-dims input{width:52px;border:1.5px solid #ccc;border-radius:8px;padding:8px 4px;min-height:40px;text-align:center;background:#fff;color:#1c1c1c}
+.bulk-bar{cursor:pointer}
+.ex-row.srt{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:start}
+.srt-img{width:110px;max-height:160px;object-fit:contain;border:1px solid #ddd;border-radius:8px;background:#fff}
+.srt-side{display:flex;flex-direction:column;gap:8px;min-width:0}
+.srt-note{font-size:14px;color:#1c1c1c}
+.srt-side select{border:1.5px solid #ccc;border-radius:8px;padding:8px;min-height:40px;background:#fff;color:#1c1c1c;max-width:100%}
