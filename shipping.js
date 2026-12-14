@@ -228,8 +228,10 @@ function parseAddr(s) {
 // Posted, not Vinted (Vinted makes its own label), still without a label.
 const toBuy = () => groups(rows.filter(s => !done(s))).flatMap(([, ss]) => ss)
   .filter(s => s.kind !== "pickup" && s.platform !== "vinted" && !ready(s));
-const PACKS = [["AP_SATCHEL_S", "Small satchel"], ["AP_SATCHEL_M", "Medium satchel"], ["AP_SATCHEL_L", "Large satchel"], ["AP_SATCHEL_XL", "Extra large satchel"]];
-const guessPack = t => /jean|pant|hood|jumper|crew|sweat|jacket|coat|fleece/i.test(t || "") ? ["AP_SATCHEL_M", 1] : ["AP_SATCHEL_S", 0.5];
+// The user's own mailer bags are all 43 x 32 cm (Aus Post: OWN_PACKAGING, which needs L/W/H in cm).
+const MAILER = {l: 43, w: 32, h: 5};
+const PACKS = [["OWN_PACKAGING", "Mailer bag (own)"], ["AP_SATCHEL_S", "Small satchel"], ["AP_SATCHEL_M", "Medium satchel"], ["AP_SATCHEL_L", "Large satchel"], ["AP_SATCHEL_XL", "Extra large satchel"]];
+const guessPack = t => ["OWN_PACKAGING", /jean|pant|hood|jumper|crew|sweat|jacket|coat|fleece/i.test(t || "") ? 1 : 0.5];
 // Exactly the columns of Aus Post's order-import-template.xlsx (domestic), in order.
 const AP_COLS = ["Additional Label Information 1", "Send From Name", "Send From Business Name", "Send From Address Line 1", "Send From Address Line 2", "Send From Address Line 3", "Send From Suburb", "Send From State", "Send From Postcode", "Send From Phone Number", "Send From Email Address", "Deliver To Name", "Deliver To Business Name", "Deliver To Address Line 1", "Deliver To Address Line 2", "Deliver To Address Line 3", "Deliver To Suburb", "Deliver To State", "Deliver To Postcode", "Deliver To Phone Number", "Deliver To Email Address", "Item Packaging Type", "Item Delivery Service", "Item Description", "Item Length", "Item Width", "Item Height", "Item Weight", "Item Dangerous Goods Flag", "Schedule 8 or medicinal cannabis", "Signature On Delivery", "Extra Cover Amount"];
 const SENDER = [["name", "Your name", true], ["line1", "Street address", true], ["line2", "Address line 2", false], ["suburb", "Suburb", true], ["state", "State", true], ["postcode", "Postcode", true], ["phone", "Phone (optional)", false], ["email", "Email (optional)", false]];
@@ -252,7 +254,8 @@ function openExport() {
             <span>${plat(s.platform)} <b>#${esc(it.n ?? "?")} ${esc(it.title || "")}</b><br>
             ${a ? `${esc(a.name)} · ${esc(a.one)}` : `<span class="late">${s.address ? "Couldn't read the address – it needs “Suburb STATE Postcode” on the last line." : "No address yet."} Fix it on the card first.</span>`}</span></label>
           ${a ? `<div class="ex-opts"><select data-pack>${PACKS.map(([v, l]) => `<option value="${v}"${v === pk ? " selected" : ""}>${l}</option>`).join("")}</select>
-            <label class="ex-kg"><input data-kg type="number" min="0.1" max="5" step="0.1" value="${kg}"> kg</label></div>` : ""}
+            <label class="ex-kg"><input data-kg type="number" min="0.1" max="22" step="0.1" value="${kg}"> kg</label>
+            <span class="ex-dims"${pk === "OWN_PACKAGING" ? "" : " hidden"}>${["l", "w", "h"].map(k => `<input data-dim="${k}" type="number" min="1" step="1" value="${MAILER[k]}" aria-label="${{l: "Length", w: "Width", h: "Height"}[k]} cm">`).join("×")} cm</span></div>` : ""}
         </div>`; }).join("") : `<p class="sub">Nothing needs an Aus Post label right now.</p>`}
       <div class="acts-row ex-acts"><button class="pri" data-ex="csv">Download CSV</button>
         <a class="btn" href="${AP_IMPORT}" target="_blank" rel="noopener">Open Aus Post import ↗</a></div>
@@ -269,14 +272,17 @@ function buildCsv() {
   for (const r of f.querySelectorAll(".ex-row")) {
     if (!r.querySelector("[data-pick]")?.checked) continue;
     const s = rows.find(x => x.id === +r.dataset.id), a = s && parseAddr(s); if (!a) continue;
-    const kg = parseFloat(r.querySelector("[data-kg]").value);
-    if (!(kg > 0 && kg <= 5)) return {error: `Weight for #${s.items?.n} must be between 0.1 and 5 kg`};
+    const kg = parseFloat(r.querySelector("[data-kg]").value), pack = r.querySelector("[data-pack]").value, own = pack === "OWN_PACKAGING";
+    const dim = k => parseFloat(r.querySelector(`[data-dim=${k}]`).value);
+    if (!(kg > 0 && kg <= (own ? 22 : 5))) return {error: `Weight for #${s.items?.n} must be between 0.1 and ${own ? 22 : 5} kg`};
+    if (own && !["l", "w", "h"].every(k => dim(k) > 0)) return {error: `Fill in the bag size for #${s.items?.n}`};
     const v = {"Additional Label Information 1": `Rerack #${s.items?.n ?? s.id}`, "Send From Name": snd.name, "Send From Address Line 1": snd.line1,
       "Send From Address Line 2": snd.line2, "Send From Suburb": snd.suburb, "Send From State": snd.state, "Send From Postcode": snd.postcode,
       "Send From Phone Number": snd.phone, "Send From Email Address": snd.email, "Deliver To Name": a.name,
       "Deliver To Address Line 1": a.lines[0], "Deliver To Address Line 2": a.lines[1] || "", "Deliver To Address Line 3": a.lines[2] || "",
       "Deliver To Suburb": a.suburb, "Deliver To State": a.state, "Deliver To Postcode": a.postcode,
-      "Item Packaging Type": r.querySelector("[data-pack]").value, "Item Delivery Service": "PP",
+      "Item Packaging Type": pack, "Item Delivery Service": "PP",
+      "Item Length": own ? dim("l") : "", "Item Width": own ? dim("w") : "", "Item Height": own ? dim("h") : "",
       "Item Description": (s.items?.title || "Clothing").slice(0, 50), "Item Weight": kg};
     out.push(AP_COLS.map(c => csvCell(v[c])).join(","));
   }
@@ -286,6 +292,10 @@ function buildCsv() {
 function wireExport() {
   const ex = $("#ex");
   const close = () => { ex.hidden = true; if (!view) document.body.classList.remove("ov-open"); };
+  ex.addEventListener("change", e => {   // the bag size only applies to own packaging
+    const sel = e.target.closest("[data-pack]"); if (!sel) return;
+    sel.closest(".ex-row").querySelector(".ex-dims").hidden = sel.value !== "OWN_PACKAGING";
+  });
   ex.addEventListener("input", e => {   // remember the sender details as they're typed
     const k = e.target.name; if (!k || !SENDER.some(x => x[0] === k)) return;
     localStorage.setItem("ship.sender", JSON.stringify({...getSender(), [k]: e.target.value.trim()}));

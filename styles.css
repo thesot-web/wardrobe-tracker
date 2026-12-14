@@ -408,3 +408,5 @@ details.item-msgs[open]>summary{margin-bottom:12px}
 .ex-acts{margin-top:16px}
 .ov.ex .btn{color:#1c1c1c;border-color:#ccc;background:#fff}
 .ex-pick{color:#1c1c1c}
+.ex-dims{display:inline-flex;align-items:center;gap:3px;font-size:14px}.ex-dims[hidden]{display:none}
+.ex-dims input{width:52px;border:1.5px solid #ccc;border-radius:8px;padding:8px 4px;min-height:40px;text-align:center;background:#fff;color:#1c1c1c}
