@@ -49,9 +49,10 @@ button.ghost{border-color:var(--line)}button:disabled{opacity:.5;cursor:default}
 .pill.take_down{border-color:var(--warn);color:var(--warn)}.pill.take_down::before{opacity:1}
 .pill.removed{text-decoration:line-through}
 /* platform pills, in each app's own brand colour */
-.pill.plat{border-color:transparent;color:#fff}.pill.plat::before{display:none}
-.pill.plat-depop{background:#ff2300}.pill.plat-vinted{background:#007782}
-.pill.plat-ebay{background:#f5af02;color:#1c1c1c}.pill.plat-fb{background:#1877f2}
+/* --pc = the app's colour, --pcInk = text on it; shared by pills, ship stripes and group headers */
+.plat-depop{--pc:#ff2300;--pcInk:#fff}.plat-vinted{--pc:#007782;--pcInk:#fff}
+.plat-ebay{--pc:#f5af02;--pcInk:#1c1c1c}.plat-fb{--pc:#1877f2;--pcInk:#fff}.plat-pickup{--pc:var(--ink);--pcInk:var(--bg)}
+.pill.plat{border-color:transparent;background:var(--pc);color:var(--pcInk)}.pill.plat::before{display:none}
 
 .empty{border:2px dashed var(--line);border-radius:14px;padding:32px;text-align:center;color:var(--mute)}
 .empty h2{color:var(--ink);margin-bottom:8px}
@@ -168,6 +169,38 @@ fieldset textarea{width:100%;min-height:90px;padding:10px;border:1.5px solid var
 .pstep.now{background:var(--acc);border-color:var(--acc);color:var(--onAcc)}
 .ship .kind{background:var(--ink);color:var(--bg);font-weight:700;font-size:11px;padding:3px 7px;border-radius:999px;margin-right:4px}
 .ship.pickup{border-style:dashed}
+/* ship page: one section per app, each card striped in the app's colour */
+.ship[class*="plat-"]{border-left:8px solid var(--pc)}
+.ship .meta .pill{margin-right:6px;vertical-align:1px}
+.grp{margin:22px 0 8px}.grp:first-child{margin-top:8px}
+.grp-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:700 20px/1.2 Fredoka,Inter,sans-serif;margin:0 0 10px;color:var(--ink)}
+.grp-h small{font:700 12px/1 Inter,sans-serif;background:var(--pc);color:var(--pcInk);padding:4px 8px;border-radius:999px}
+.grp-dot{width:14px;height:14px;border-radius:50%;background:var(--pc)}
+.grp-note{font:500 13px/1.2 Inter,sans-serif;color:var(--mute);margin-left:auto}
+.file-btn{cursor:pointer;font-size:16px}
+.ov a:not(.btn){color:#25644b;font-weight:600}
+.qr-thumb{display:block;padding:6px;margin:8px 0;background:#fff;border:1.5px solid var(--line);border-radius:10px;max-width:260px;width:100%;cursor:zoom-in}
+.qr-thumb img{display:block;width:100%;height:auto}
+.po-bar{display:block;width:100%;text-align:left;margin:6px 0 4px;padding:14px 16px;border:2px solid var(--brand);border-radius:14px;background:var(--brand);color:var(--onBrand);font:500 16px/1.3 Inter,sans-serif;cursor:pointer}
+.po-bar b{font-family:Fredoka,Inter,sans-serif;font-size:18px;margin-right:6px}
+/* full-screen label viewer: white, so the QR scans */
+body.ov-open{overflow:hidden}
+.ov{position:fixed;inset:0;z-index:50;background:#fff;color:#1c1c1c;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));gap:12px;color-scheme:light}
+.ov[hidden]{display:none}
+.ov-top{display:flex;justify-content:space-between;align-items:center}
+.ov-count{font:700 16px/1 Inter,sans-serif}
+.ov-label{flex:1 1 auto;min-height:0;display:grid;place-items:center}
+.ov-label img{max-width:100%;max-height:100%;object-fit:contain}
+.ov-nolabel{font-size:18px;color:#555}
+.ov-item{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;font-size:15px}
+.ov-item .mini{width:56px;height:70px;overflow:hidden}.ov-item .mini img{width:100%;height:100%;object-fit:cover}
+.ov-item .meta{color:#555}
+.ov-acts{display:flex;gap:8px}.ov-acts>*{flex:1}
+.ov-acts .pri{flex:2}
+.ov-done{display:grid;place-items:center;font-weight:700;color:#25644b}
+.ov-end{margin:auto;max-width:480px;width:100%}
+.ov-end ul{padding-left:0;list-style:none}.ov-end li{margin:6px 0}
+.ov .ghost{color:#1c1c1c;border-color:#ccc}
 fieldset.how{flex:1 1 100%;display:flex;gap:16px;align-items:center;padding:8px 12px;border-width:1.5px}
 fieldset.how legend{font-size:13px;color:var(--mute)}
 .radio{display:flex !important;flex-direction:row;gap:6px;align-items:center;font-size:15px;color:var(--ink)}

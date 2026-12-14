@@ -22,14 +22,16 @@ Run from `~/Desktop/Declutter/tracker`. It replaces the old `resale-sale-check`,
       `python3 tools/sb.py add-shipment <id> <app> "<buyer name>" "<address, one line per row>" [label-url] [YYYY-MM-DD ship-by]`
    **Marketplace pickup** (most FB sales; usually the user marks these on the site): `python3 tools/sb.py add-shipment <id> fb "<buyer>" --pickup "<time/place>"`.
    4. **Label guidance per app** (`ship-update <shipment-id> method="…"`):
-      - Vinted: "The buyer paid for postage. Open the message thread with the buyer in Vinted and generate the shipping label there." The Ship page shows a button to that thread. For it to land in the right chat:
+      - Vinted: no method needed (the Ship page has the wording built in). The Ship page shows a button to the buyer's thread. For it to land in the right chat:
         - use the buyer's **Vinted username** as `buyer-name` in `add-shipment`
         - if that buyer's thread isn't on the tracker, add it: `sb.py add-message <id> vinted "<username>" "<thread url>" "<last line>" <ISO time> read`. Take the URL from the Vinted order page or inbox (read-only), never from a link in the email.
-      - eBay: Ship with eBay, via My eBay → Sold.
-      - Depop: the buyer paid A$12, so buy a MyPost label.
-      - FB posted: arrange in Messenger, then MyPost.
-   **If the app makes the seller buy the label**, add how to do it:
-      `python3 tools/sb.py ship-update <shipment-id> method="<how to get the label for this app>"`
+      - eBay / Depop / FB posted: the Ship page already says "buy an Aus Post label with the QR code option, add the QR here". Only set a method for a one-off difference:
+      `python3 tools/sb.py ship-update <shipment-id> method="<what's different for this sale>"`
+
+2b. **Attach Vinted shipping labels** on every run, even with no new sales. Vinted emails the label PDF once the user generates it (no-reply@vinted.com.au, subject "<title> shipping label – use by DD/MM/YYYY HH:MM").
+   1. Search `from:no-reply@vinted.com.au subject:"shipping label" newer_than:14d`. Match each email's title to exactly one open vinted shipment (`sb.py shipments`), and skip any where `sb.py has-label <shipment-id>` isn't "none".
+   2. Download the PDF with download_gmail_attachment, then run `python3 tools/sb.py attach-label <shipment-id> "<saved path>" --tracking <code> --ship-by <DD/MM/YYYY>`. It renders a trimmed PNG with `tools/pdf_label.swift` (~30 s).
+   3. On the Ship page the button becomes "Shipping label", which shows the QR full screen. List what was attached in the run summary. No notification needed.
 
 3. **Take it down on the other apps.** Run `python3 tools/sb.py takedowns` on every run, even with no new sales. It also lists items the user marked sold on the site. Handle every line with `platforms/takedown.md`, then `set-listing <id> <app> removed`. Only real sales trigger a takedown: never offers, reservations or messages.
 

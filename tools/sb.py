@@ -29,6 +29,10 @@ Commands:
   sb.py set-stage <item-id> <stage> [note]     uploaded|draft|approved|posting|listed|discarded
   sb.py shipments                              open shipments
   sb.py ship-update <shipment-id> key=val ...  e.g. label_url=… status=label_ready
+  sb.py attach-label <shipment-id> <file.pdf|.png|.jpg> [--tracking X] [--ship-by YYYY-MM-DD|DD/MM/YYYY]
+        stores the label at photos/labels/<id>.pdf (+ a trimmed page-1 labels/<id>.png for the
+        Ship page's full-screen view) and sets status label_ready (unless already printed/shipped)
+  sb.py has-label <shipment-id>                prints the label files already attached (or "none")
 
 ITEM FORMAT (JSON) – same field names as the old claude.ai tracker:
   {"id","n","brand","cat","size","cond","colour","material","meas","title","desc","tags",
@@ -334,6 +338,38 @@ def main(a):
         for kv in a[2:]:
             k, v = kv.split("=", 1); row[k] = v
         rest("PATCH", "shipments", "?id=eq." + q(a[1]), row); print("ok")
+    elif c == "attach-label":
+        sid, src = a[1], a[2]
+        opt = {a[i]: a[i + 1] for i in range(3, len(a) - 1) if a[i].startswith("--")}
+        ext = os.path.splitext(src)[1].lower()
+        def put(key, path, ctype):
+            req("POST", "/storage/v1/object/photos/labels/" + key, raw=open(path, "rb").read(), ctype=ctype,
+                headers={"x-upsert": "true"})
+        if ext == ".pdf":
+            put(sid + ".pdf", src, "application/pdf")
+            png = os.path.join(tempfile.mkdtemp(), sid + ".png")
+            subprocess.run(["swift", os.path.join(HERE, "pdf_label.swift"), src, png], check=True,
+                           stdout=subprocess.DEVNULL)
+            put(sid + ".png", png, "image/png")
+        elif ext in (".png", ".jpg", ".jpeg"):
+            put(sid + ".png", src, "image/png" if ext == ".png" else "image/jpeg")
+        else:
+            sys.exit("label must be a .pdf, .png or .jpg")
+        cur = rest("GET", "shipments", "?select=status&id=eq." + q(sid))
+        if not cur: sys.exit("no shipment " + sid)
+        row = {}
+        if cur[0]["status"] in ("needs_label", "label_ready"): row["status"] = "label_ready"
+        if opt.get("--tracking"): row["tracking"] = opt["--tracking"]
+        if opt.get("--ship-by"):
+            d = opt["--ship-by"]
+            m = re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})", d)
+            row["ship_by"] = "%s-%02d-%02d" % (m[3], int(m[2]), int(m[1])) if m else d
+        if row: rest("PATCH", "shipments", "?id=eq." + q(sid), row)
+        print("ok label attached to shipment", sid, row)
+    elif c == "has-label":
+        names = [o["name"] for o in req("POST", "/storage/v1/object/list/photos", {"prefix": "labels/", "limit": 1000}) or []
+                 if o["name"].split(".")[0] == a[1]]
+        print(" ".join(names) or "none")
     elif c == "delete-item":
         rest("DELETE", "items", "?id=eq." + q(a[1])); print("deleted")
     else:
